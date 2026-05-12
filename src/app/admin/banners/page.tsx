@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Edit2, Trash2, Upload } from "lucide-react";
+import { Plus, Edit2, Trash2 } from "lucide-react";
 
 const banners = [
   { id: "1", title: "Summer Collection", subtitle: "Discover the new arrivals", image: "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=1200&q=80", active: true, position: "Hero" },
@@ -13,8 +13,8 @@ export default function AdminBannersPage() {
     <div>
       <div className="flex items-center justify-between mb-8">
         <h2 className="font-serif text-2xl text-luxury-black">Banners</h2>
-        <button className="btn-luxury flex items-center gap-2 text-xs">
-          <Plus size={14} /> Add Banner
+        <button className="btn-luxury flex items-center gap-2 text-xs opacity-50 cursor-not-allowed">
+          <Plus size={14} /> Add Banner (coming soon)
         </button>
       </div>
 
@@ -34,8 +34,8 @@ export default function AdminBannersPage() {
               <p className="text-sm text-luxury-taupe mb-3">{banner.subtitle}</p>
               <p className="text-xs text-luxury-taupe/60 mb-4">Position: {banner.position}</p>
               <div className="flex gap-3">
-                <button className="btn-luxury-outline text-xs py-2 px-4 flex items-center gap-2"><Edit2 size={12} /> Edit</button>
-                <button className="text-xs py-2 px-4 text-red-500 hover:bg-red-50 flex items-center gap-2"><Trash2 size={12} /> Remove</button>
+                <button className="text-xs py-2 px-4 text-luxury-taupe cursor-not-allowed opacity-40 flex items-center gap-2"><Edit2 size={12} /> Edit</button>
+                <button className="text-xs py-2 px-4 text-luxury-taupe cursor-not-allowed opacity-40 flex items-center gap-2"><Trash2 size={12} /> Remove</button>
               </div>
             </div>
           </div>

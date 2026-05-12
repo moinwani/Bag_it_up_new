@@ -39,12 +39,19 @@ export default function AdminOrdersPage() {
   }, []);
 
   const handleStatusUpdate = async (orderId: string, newStatus: string) => {
-    await fetch("/api/admin/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId, status: newStatus }),
-    });
+    const prev = orders.find((o) => o.id === orderId)?.status;
     setOrders(orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, status: newStatus }),
+      });
+      if (!res.ok) throw new Error("Failed");
+    } catch {
+      setOrders(orders.map((o) => (o.id === orderId ? { ...o, status: prev! } : o)));
+      alert("Failed to update order status.");
+    }
   };
 
   const filtered = orders.filter((o) => {

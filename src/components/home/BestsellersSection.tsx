@@ -75,7 +75,7 @@ export function BestsellersSection() {
                 <h3 className="font-serif text-[15px] sm:text-lg text-luxury-black mb-1.5 leading-[1.2] group-hover:text-luxury-gold transition-colors">{product.name}</h3>
                 <div className="flex items-center gap-0.5 mb-1.5">
                   {[...Array(5)].map((_, j) => (
-                    <Star key={j} size={10} sm-size={12} fill={j < Math.round(product.rating) ? "#c9a96e" : "none"} className={j < Math.round(product.rating) ? "text-luxury-gold" : "text-luxury-sand"} />
+                    <Star key={j} size={10} fill={j < Math.round(product.rating) ? "#c9a96e" : "none"} className={j < Math.round(product.rating) ? "text-luxury-gold" : "text-luxury-sand"} />
                   ))}
                   <span className="text-[10px] sm:text-xs text-luxury-taupe ml-1">({product.reviewCount})</span>
                 </div>

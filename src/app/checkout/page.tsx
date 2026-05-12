@@ -49,20 +49,25 @@ export default function CheckoutPage() {
     if (!razorpayLoaded) return;
     try {
       const res = await fetch("/api/payment/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: total }) });
+      if (!res.ok) { alert("Payment setup failed. Please try again."); return; }
       const { orderId } = await res.json();
       const options = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_xxx", amount: Math.round(total * 100), currency: "INR",
         name: "Bag It Up", description: "Luxury Fashion Bags", order_id: orderId,
         handler: async function (response: any) {
-          const vr = await fetch("/api/payment/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(response) });
-          const vd = await vr.json();
-          if (vd.verified) { setOrderNumber("BIU-" + Date.now().toString(36).toUpperCase()); setOrderPlaced(true); clearCart(); }
+          try {
+            const vr = await fetch("/api/payment/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(response) });
+            const vd = await vr.json();
+            if (vd.verified) { setOrderNumber("BIU-" + Date.now().toString(36).toUpperCase()); setOrderPlaced(true); clearCart(); }
+            else { alert("Payment verification failed. Please contact support."); }
+          } catch { alert("Payment verification failed."); }
         },
+        modal: { ondismiss: () => {} },
         prefill: { name: `${formData.firstName} ${formData.lastName}`, email: formData.email, contact: formData.phone },
         theme: { color: "#0a0a0a" },
       };
       new window.Razorpay(options).open();
-    } catch (err) { console.error(err); }
+    } catch { alert("Payment failed. Please try again."); }
   };
 
   if (orderPlaced) {

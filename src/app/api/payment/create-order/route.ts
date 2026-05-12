@@ -9,24 +9,28 @@ function getRazorpay() {
 }
 
 export async function POST(request: NextRequest) {
-  const { amount, currency = "INR", receipt } = await request.json();
+  try {
+    const { amount, currency = "INR", receipt } = await request.json();
 
-  if (!amount) {
-    return NextResponse.json({ error: "Amount required" }, { status: 400 });
+    if (!amount) {
+      return NextResponse.json({ error: "Amount required" }, { status: 400 });
+    }
+
+    const options = {
+      amount: Math.round(amount * 100),
+      currency,
+      receipt: receipt || `rcpt_${Date.now()}`,
+    };
+
+    const razorpay = getRazorpay();
+    const order = await razorpay.orders.create(options);
+
+    return NextResponse.json({
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+    });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message || "Payment setup failed" }, { status: 500 });
   }
-
-  const options = {
-    amount: Math.round(amount * 100),
-    currency,
-    receipt: receipt || `rcpt_${Date.now()}`,
-  };
-
-  const razorpay = getRazorpay();
-  const order = await razorpay.orders.create(options);
-
-  return NextResponse.json({
-    orderId: order.id,
-    amount: order.amount,
-    currency: order.currency,
-  });
 }

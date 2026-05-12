@@ -2,32 +2,39 @@ import { NextResponse } from "next/server";
 import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 
 export async function GET() {
-  const supabase = getSupabaseForRequest();
-  const supabaseAdmin = getSupabaseAdmin();
+  try {
+    const supabase = getSupabaseForRequest();
+    const supabaseAdmin = getSupabaseAdmin();
 
-  const [{ count: totalProducts }, { count: totalOrders }] = await Promise.all([
-    supabase.from("products").select("*", { count: "exact", head: true }),
-    supabase.from("orders").select("*", { count: "exact", head: true }),
-  ]);
+    const [{ count: totalProducts }, { count: totalOrders }] = await Promise.all([
+      supabase.from("products").select("*", { count: "exact", head: true }),
+      supabase.from("orders").select("*", { count: "exact", head: true }),
+    ]);
 
-  const { data: usersData } = await supabaseAdmin.auth.admin.listUsers();
-  const totalCustomers = usersData?.users?.length || 0;
+    let totalCustomers = 0;
+    try {
+      const { data: usersData } = await supabaseAdmin.auth.admin.listUsers();
+      totalCustomers = usersData?.users?.length || 0;
+    } catch {}
 
-  const { data: revenueData } = await supabase
-    .from("orders")
-    .select("total")
-    .neq("status", "cancelled");
+    const { data: revenueData } = await supabase
+      .from("orders")
+      .select("total")
+      .neq("status", "cancelled");
 
-  const totalRevenue = revenueData?.reduce((sum, o) => sum + (o.total || 0), 0) || 0;
+    const totalRevenue = revenueData?.reduce((sum, o) => sum + (o.total || 0), 0) || 0;
 
-  const { data: recentOrders } = await supabase
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(5);
+    const { data: recentOrders } = await supabase
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(5);
 
-  return NextResponse.json({
-    stats: { totalProducts: totalProducts || 0, totalOrders: totalOrders || 0, totalCustomers: totalCustomers || 0, totalRevenue },
-    recentOrders: recentOrders || [],
-  });
+    return NextResponse.json({
+      stats: { totalProducts: totalProducts || 0, totalOrders: totalOrders || 0, totalCustomers, totalRevenue },
+      recentOrders: recentOrders || [],
+    });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
 }

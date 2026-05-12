@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
-import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown, LogOut, ArrowRight } from "lucide-react";
+import { Search, ShoppingBag, Heart, User, Menu, X, LogOut, ArrowRight } from "lucide-react";
 
 const navLinks = [
   { name: "Shop", href: "/products" },
@@ -31,7 +31,7 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const totalItems = useCartStore((s) => s.totalItems());
-  const wishlistCount = typeof window !== "undefined" ? useWishlistStore.getState().items.length : 0;
+  const wishlistCount = useWishlistStore((s) => s.items.length);
   const { user, signOut } = useAuth();
 
   useEffect(() => {

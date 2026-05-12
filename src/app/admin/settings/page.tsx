@@ -72,7 +72,7 @@ export default function AdminSettingsPage() {
           </div>
         </div>
 
-        <button className="btn-luxury">Save Settings</button>
+        <button className="btn-luxury opacity-50 cursor-not-allowed">Save Settings (coming soon)</button>
       </div>
     </div>
   );

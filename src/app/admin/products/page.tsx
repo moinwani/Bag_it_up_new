@@ -34,8 +34,12 @@ export default function AdminProductsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this product?")) return;
-    await fetch(`/api/products/${id}`, { method: "DELETE" });
-    setProducts(products.filter((p) => p.id !== id));
+    try {
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if (res.ok) setProducts(products.filter((p) => p.id !== id));
+    } catch {
+      alert("Failed to delete product. Please try again.");
+    }
   };
 
   const filtered = products.filter(

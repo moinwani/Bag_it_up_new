@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Camera, MessageCircle, AtSign, Play, ArrowRight, Send } from "lucide-react";
+import { Camera, MessageCircle, AtSign, Play, Send } from "lucide-react";
 
 const footerLinks = {
   Shop: [

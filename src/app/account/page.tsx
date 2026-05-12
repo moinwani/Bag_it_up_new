@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { User, Package, Heart, MapPin, LogOut, Settings, ShoppingBag } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { User, Package, Heart, MapPin, LogOut, Settings } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: User },
@@ -15,6 +17,8 @@ const tabs = [
 
 export default function AccountPage() {
   const [activeTab, setActiveTab] = useState("overview");
+  const router = useRouter();
+  const { signOut } = useAuth();
 
   return (
     <div className="min-h-screen bg-luxury-cream">
@@ -47,7 +51,7 @@ export default function AccountPage() {
                   <span key={tab.id}>{content}</span>
                 );
               })}
-              <button className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 transition-colors mt-4">
+              <button onClick={() => { signOut(); router.push("/"); }} className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 transition-colors mt-4">
                 <LogOut size={16} /> Sign Out
               </button>
             </div>
