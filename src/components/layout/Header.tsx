@@ -5,32 +5,29 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
-import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown, LogOut } from "lucide-react";
+import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown, LogOut, ArrowRight } from "lucide-react";
 
 const navLinks = [
+  { name: "Shop", href: "/products" },
+  { name: "New", href: "/products?sort=newest" },
+  { name: "Luxury", href: "/products?category=Luxury%20Collection" },
+];
+
+const mobileNavLinks = [
   { name: "Home", href: "/" },
-  {
-    name: "Shop",
-    href: "/products",
-    children: [
-      { name: "All Bags", href: "/products" },
-      { name: "Tote Bags", href: "/products?category=Tote%20Bags" },
-      { name: "Leather Bags", href: "/products?category=Leather%20Bags" },
-      { name: "Sling Bags", href: "/products?category=Sling%20Bags" },
-      { name: "Handbags", href: "/products?category=Handbags" },
-      { name: "Luxury Collection", href: "/products?category=Luxury%20Collection" },
-    ],
-  },
+  { name: "All Bags", href: "/products" },
+  { name: "Tote Bags", href: "/products?category=Tote%20Bags" },
+  { name: "Leather Bags", href: "/products?category=Leather%20Bags" },
+  { name: "Sling Bags", href: "/products?category=Sling%20Bags" },
+  { name: "Handbags", href: "/products?category=Handbags" },
+  { name: "Luxury Collection", href: "/products?category=Luxury%20Collection" },
   { name: "New Arrivals", href: "/products?sort=newest" },
-  { name: "Collections", href: "/products?category=Luxury%20Collection" },
-  { name: "About", href: "#" },
 ];
 
 export function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const totalItems = useCartStore((s) => s.totalItems());
@@ -38,116 +35,73 @@ export function Header() {
   const { user, signOut } = useAuth();
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", handleScroll);
+    const handleScroll = () => setIsScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
   }, [mobileMenuOpen]);
+
+  const headerBg = isScrolled || mobileMenuOpen
+    ? "bg-white/95 backdrop-blur-md border-b border-luxury-sand/60"
+    : "bg-transparent";
+
+  const textColor = isScrolled || mobileMenuOpen
+    ? "text-luxury-black"
+    : "text-white";
 
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          isScrolled
-            ? "bg-white/95 backdrop-blur-md shadow-sm"
-            : "bg-transparent"
-        }`}
-      >
-        <div className="max-w-[1440px] mx-auto px-8">
-          <div className="flex items-center justify-between h-20">
+      <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${headerBg}`}>
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20">
             <button
               className="lg:hidden p-2 -ml-2"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Menu"
             >
-              {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
+              {mobileMenuOpen ? <X size={21} className={textColor} /> : <Menu size={21} className={textColor} />}
             </button>
 
-            <nav className="hidden lg:flex items-center gap-8">
-              {navLinks.slice(0, 3).map((link) => (
-                <div
+            <div className="hidden lg:flex items-center gap-10">
+              {navLinks.map((link) => (
+                <Link
                   key={link.name}
-                  className="relative"
-                  onMouseEnter={() => link.children && setActiveDropdown(link.name)}
-                  onMouseLeave={() => setActiveDropdown(null)}
+                  href={link.href}
+                  className={`text-xs tracking-[0.2em] uppercase font-medium transition-colors duration-300 ${
+                    isScrolled ? "text-luxury-charcoal hover:text-luxury-gold" : "text-white/80 hover:text-white"
+                  }`}
                 >
-                  <Link
-                    href={link.href}
-                    className="text-xs tracking-[0.2em] uppercase font-medium text-luxury-charcoal hover:text-luxury-gold transition-colors duration-300 py-8 flex items-center gap-1"
-                  >
-                    {link.name}
-                    {link.children && <ChevronDown size={12} />}
-                  </Link>
-
-                  {link.children && activeDropdown === link.name && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      className="absolute top-full left-0 bg-white shadow-xl min-w-[220px] py-4 px-2"
-                    >
-                      {link.children.map((child) => (
-                        <Link
-                          key={child.name}
-                          href={child.href}
-                          className="block px-5 py-2.5 text-sm text-luxury-charcoal hover:text-luxury-gold hover:bg-luxury-beige/50 transition-all duration-200"
-                        >
-                          {child.name}
-                        </Link>
-                      ))}
-                    </motion.div>
-                  )}
-                </div>
+                  {link.name}
+                </Link>
               ))}
-            </nav>
+            </div>
 
-            <Link href="/" className="absolute left-1/2 -translate-x-1/2">
-              <h1
-                className={`font-serif text-2xl tracking-[0.15em] transition-all duration-500 ${
-                  isScrolled ? "text-luxury-black" : "text-white"
-                }`}
-              >
+            <Link href="/" className="lg:absolute lg:left-1/2 lg:-translate-x-1/2">
+              <h1 className={`font-serif text-xl sm:text-2xl tracking-[0.12em] sm:tracking-[0.15em] transition-all duration-300 ${textColor}`}>
                 BAG <span className="font-light">IT UP</span>
               </h1>
             </Link>
 
-            <div className="flex items-center gap-5">
-              {!isScrolled && (
-                <nav className="hidden lg:flex items-center gap-8 mr-8">
-                  {navLinks.slice(3).map((link) => (
-                    <Link
-                      key={link.name}
-                      href={link.href}
-                      className="text-xs tracking-[0.2em] uppercase font-medium text-white/80 hover:text-white transition-colors duration-300"
-                    >
-                      {link.name}
-                    </Link>
-                  ))}
-                </nav>
-              )}
-
+            <div className="flex items-center gap-3 sm:gap-5">
               <button
                 onClick={() => setSearchOpen(!searchOpen)}
-                className="p-2 hover:text-luxury-gold transition-colors"
+                className={`p-1.5 sm:p-2 transition-colors ${textColor} hover:text-luxury-gold`}
                 aria-label="Search"
               >
-                <Search size={20} />
+                <Search size={19} strokeWidth={1.5} />
               </button>
 
               <Link
                 href="/account/wishlist"
-                className="p-2 hover:text-luxury-gold transition-colors relative"
+                className={`hidden sm:block p-1.5 sm:p-2 transition-colors relative ${textColor} hover:text-luxury-gold`}
               >
-                <Heart size={20} />
+                <Heart size={19} strokeWidth={1.5} />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-luxury-gold text-white text-[10px] rounded-full flex items-center justify-center font-medium">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-luxury-gold text-white text-[9px] rounded-full flex items-center justify-center font-medium">
                     {wishlistCount}
                   </span>
                 )}
@@ -155,21 +109,19 @@ export function Header() {
 
               <Link
                 href={user ? "/admin" : "/auth/login"}
-                className="hidden sm:block p-2 hover:text-luxury-gold transition-colors relative group"
+                className={`hidden sm:block p-1.5 sm:p-2 transition-colors relative ${textColor} hover:text-luxury-gold`}
               >
-                <User size={20} />
-                {user && (
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full" />
-                )}
+                <User size={19} strokeWidth={1.5} />
+                {user && <span className="absolute top-0 right-0 w-2 h-2 bg-green-500 rounded-full" />}
               </Link>
 
               <Link
                 href="/cart"
-                className="p-2 hover:text-luxury-gold transition-colors relative"
+                className={`p-1.5 sm:p-2 transition-colors relative ${textColor} hover:text-luxury-gold`}
               >
-                <ShoppingBag size={20} />
+                <ShoppingBag size={19} strokeWidth={1.5} />
                 {totalItems > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-luxury-gold text-white text-[10px] rounded-full flex items-center justify-center font-medium">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-luxury-gold text-white text-[9px] rounded-full flex items-center justify-center font-medium">
                     {totalItems}
                   </span>
                 )}
@@ -186,29 +138,30 @@ export function Header() {
               exit={{ height: 0, opacity: 0 }}
               className="border-t border-luxury-sand bg-white overflow-hidden"
             >
-              <div className="max-w-[1440px] mx-auto px-8 py-4">
+              <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-4">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (searchQuery.trim()) {
                       window.location.href = `/products?search=${encodeURIComponent(searchQuery)}`;
+                      setSearchOpen(false);
                     }
                   }}
                   className="flex items-center gap-3"
                 >
-                  <Search size={18} className="text-luxury-taupe" />
+                  <Search size={18} className="text-luxury-taupe flex-shrink-0" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search for luxury bags..."
-                    className="flex-1 bg-transparent border-none outline-none text-lg text-luxury-black placeholder:text-luxury-taupe"
+                    className="flex-1 bg-transparent border-none outline-none text-base text-luxury-black placeholder:text-luxury-taupe"
                     autoFocus
                   />
                   <button
                     type="button"
-                    onClick={() => setSearchOpen(false)}
-                    className="text-luxury-taupe hover:text-luxury-black"
+                    onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
+                    className="text-luxury-taupe hover:text-luxury-black p-1"
                   >
                     <X size={18} />
                   </button>
@@ -221,75 +174,90 @@ export function Header() {
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 lg:hidden"
-          >
-            <div
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm lg:hidden"
               onClick={() => setMobileMenuOpen(false)}
             />
             <motion.div
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ type: "tween", duration: 0.3 }}
-              className="absolute top-0 left-0 bottom-0 w-[85%] max-w-sm bg-white shadow-2xl overflow-y-auto"
+              transition={{ type: "spring", damping: 30, stiffness: 300 }}
+              className="fixed top-0 left-0 bottom-0 z-40 w-[85%] max-w-[380px] bg-white shadow-2xl lg:hidden flex flex-col safe-bottom"
             >
-              <div className="p-8 pt-24">
-                <nav className="flex flex-col gap-1">
-                  {navLinks.map((link) => (
-                    <div key={link.name}>
-                      <Link
-                        href={link.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="block py-4 text-lg tracking-[0.1em] uppercase font-medium text-luxury-black hover:text-luxury-gold transition-colors border-b border-luxury-sand"
-                      >
-                        {link.name}
-                      </Link>
-                      {link.children && (
-                        <div className="py-2 pl-4 flex flex-col gap-1">
-                          {link.children.map((child) => (
-                            <Link
-                              key={child.name}
-                              href={child.href}
-                              onClick={() => setMobileMenuOpen(false)}
-                              className="py-2.5 text-sm text-luxury-taupe hover:text-luxury-gold transition-colors"
-                            >
-                              {child.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </nav>
-                <div className="mt-8 pt-8 border-t border-luxury-sand space-y-2">
-                  <Link
-                    href={user ? "/admin" : "/auth/login"}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 py-2 text-sm text-luxury-taupe hover:text-luxury-gold transition-colors"
-                  >
-                    <User size={18} /> {user ? "Admin Panel" : "Sign In"}
-                  </Link>
-                  {user && (
-                    <button
-                      onClick={() => { signOut(); setMobileMenuOpen(false); }}
-                      className="flex items-center gap-3 py-2 text-sm text-red-400 hover:text-red-500 transition-colors w-full"
+              <div className="flex items-center justify-between p-5 border-b border-luxury-sand/50">
+                <Link href="/" onClick={() => setMobileMenuOpen(false)}>
+                  <h2 className="font-serif text-lg tracking-[0.1em] text-luxury-black">
+                    BAG <span className="font-light">IT UP</span>
+                  </h2>
+                </Link>
+                <button onClick={() => setMobileMenuOpen(false)} className="p-2 -mr-2" aria-label="Close">
+                  <X size={20} className="text-luxury-black" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto py-4 px-5">
+                <div className="space-y-5">
+                  {mobileNavLinks.map((link) => (
+                    <Link
+                      key={link.name}
+                      href={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block text-base text-luxury-black font-medium hover:text-luxury-gold transition-colors py-1"
                     >
-                      <LogOut size={18} /> Sign Out
-                    </button>
+                      {link.name}
+                    </Link>
+                  ))}
+                </div>
+
+                <div className="mt-8 pt-8 border-t border-luxury-sand space-y-5">
+                  <Link
+                    href="/account/wishlist"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 text-sm text-luxury-taupe hover:text-luxury-black transition-colors"
+                  >
+                    <Heart size={18} strokeWidth={1.5} /> Wishlist
+                    {wishlistCount > 0 && (
+                      <span className="text-luxury-gold text-xs">({wishlistCount})</span>
+                    )}
+                  </Link>
+                  {user ? (
+                    <>
+                      <Link
+                        href="/admin"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-3 text-sm text-luxury-taupe hover:text-luxury-black transition-colors"
+                      >
+                        <User size={18} strokeWidth={1.5} /> Admin Panel
+                      </Link>
+                      <button
+                        onClick={() => { signOut(); setMobileMenuOpen(false); }}
+                        className="flex items-center gap-3 text-sm text-red-400 hover:text-red-600 transition-colors"
+                      >
+                        <LogOut size={18} strokeWidth={1.5} /> Sign Out
+                      </button>
+                    </>
+                  ) : (
+                    <Link
+                      href="/auth/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-3 text-sm text-luxury-black font-medium"
+                    >
+                      Sign In <ArrowRight size={14} />
+                    </Link>
                   )}
                 </div>
               </div>
             </motion.div>
-          </motion.div>
+          </>
         )}
       </AnimatePresence>
 
-      <div className="h-20" />
+      <div className="h-14 sm:h-16 lg:h-20" />
     </>
   );
 }
