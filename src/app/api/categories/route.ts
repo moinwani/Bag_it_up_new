@@ -26,7 +26,7 @@ export async function GET() {
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
 
-  if (error) {
+  if (error || !categories?.length) {
     return NextResponse.json({ categories: demoCategories });
   }
 
