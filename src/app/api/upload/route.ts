@@ -9,10 +9,10 @@ const IMAGE_CONFIG = {
   format: "webp" as const,
 };
 
-async function processImage(buffer: Buffer, contentType: string): Promise<Buffer> {
+async function processImage(buffer: Buffer): Promise<Buffer> {
   let pipeline = sharp(buffer);
-
   const metadata = await pipeline.metadata();
+
   if (metadata.width && metadata.width > IMAGE_CONFIG.maxWidth) {
     pipeline = pipeline.resize(IMAGE_CONFIG.maxWidth, undefined, {
       fit: "inside",
@@ -20,9 +20,7 @@ async function processImage(buffer: Buffer, contentType: string): Promise<Buffer
     });
   }
 
-  return pipeline
-    .webp({ quality: IMAGE_CONFIG.quality })
-    .toBuffer();
+  return pipeline.webp({ quality: IMAGE_CONFIG.quality }).toBuffer();
 }
 
 async function uploadToR2(key: string, buffer: Buffer, contentType: string) {
@@ -37,10 +35,10 @@ async function uploadToR2(key: string, buffer: Buffer, contentType: string) {
   );
 }
 
-function generateKey(folder: string, ext: string): string {
+function generateKey(folder: string): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);
-  return `${folder}/${timestamp}-${random}.${ext}`;
+  return `${folder}/${timestamp}-${random}.${IMAGE_CONFIG.format}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -48,52 +46,40 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get("file") as File;
     const folder = (formData.get("folder") as string) || "products";
-    const skipOptimization = formData.get("skipOptimization") === "true";
 
     if (!file) {
       return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
     }
 
     const inputBuffer = Buffer.from(await file.arrayBuffer());
-    const originalKey = generateKey(`${folder}/originals`, getExtension(file));
-    const optimizedKey = generateKey(`${folder}/optimized`, IMAGE_CONFIG.format);
-
     const isImage = file.type.startsWith("image/") && file.type !== "image/svg+xml";
 
-    await uploadToR2(originalKey, inputBuffer, file.type);
+    if (isImage) {
+      const optimizedBuffer = await processImage(inputBuffer);
+      const key = generateKey(folder);
+      await uploadToR2(key, optimizedBuffer, `image/${IMAGE_CONFIG.format}`);
+      const url = r2PublicUrl ? `${r2PublicUrl}/${key}` : key;
 
-    let finalUrl: string;
-    let finalKey: string;
-
-    if (isImage && !skipOptimization) {
-      try {
-        const optimizedBuffer = await processImage(inputBuffer, file.type);
-        await uploadToR2(optimizedKey, optimizedBuffer, `image/${IMAGE_CONFIG.format}`);
-        finalUrl = r2PublicUrl ? `${r2PublicUrl}/${optimizedKey}` : optimizedKey;
-        finalKey = optimizedKey;
-      } catch (procError) {
-        finalUrl = r2PublicUrl ? `${r2PublicUrl}/${originalKey}` : originalKey;
-        finalKey = originalKey;
-      }
-    } else {
-      finalUrl = r2PublicUrl ? `${r2PublicUrl}/${originalKey}` : originalKey;
-      finalKey = originalKey;
+      return NextResponse.json({
+        url,
+        key,
+        format: IMAGE_CONFIG.format,
+        message: "Image uploaded and optimized",
+      });
     }
 
+    const ext = file.name.split(".").pop() || "bin";
+    const key = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
+    await uploadToR2(key, inputBuffer, file.type);
+    const url = r2PublicUrl ? `${r2PublicUrl}/${key}` : key;
+
     return NextResponse.json({
-      url: finalUrl,
-      key: finalKey,
-      originalKey,
-      optimizedKey: isImage ? optimizedKey : undefined,
-      format: isImage ? IMAGE_CONFIG.format : getExtension(file),
-      message: "File uploaded successfully",
+      url,
+      key,
+      format: ext,
+      message: "File uploaded",
     });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-}
-
-function getExtension(file: File): string {
-  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-  return ext === "heic" || ext === "heif" ? "jpg" : ext;
 }
