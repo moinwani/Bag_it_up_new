@@ -2,25 +2,25 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Minus, Plus, X, ShoppingBag, ArrowLeft, Tag, Truck } from "lucide-react";
+import { Minus, Plus, X, ShoppingBag, ArrowLeft, Truck } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, totalPrice, clearCart } = useCartStore();
   const subtotal = totalPrice();
   const shipping = subtotal > 10000 ? 0 : 499;
-  const estimatedTax = Math.round(subtotal * 0.12);
-  const total = subtotal + shipping + estimatedTax;
+  const tax = Math.round(subtotal * 0.12);
+  const total = subtotal + shipping + tax;
 
   if (items.length === 0) {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center bg-luxury-cream">
-        <div className="text-center max-w-md px-8">
-          <ShoppingBag size={48} className="mx-auto mb-6 text-luxury-taupe/40" />
-          <h1 className="font-serif text-3xl text-luxury-black mb-4">Your Cart is Empty</h1>
-          <p className="text-luxury-taupe mb-8">Discover our exquisite collection of luxury bags and find your perfect companion.</p>
-          <Link href="/products" className="btn-luxury inline-flex items-center gap-2">
-            <ArrowLeft size={16} /> Explore Collection
+      <div className="min-h-[80svh] flex items-center justify-center bg-luxury-cream px-5">
+        <div className="text-center max-w-md">
+          <ShoppingBag size={40} className="mx-auto mb-5 text-luxury-taupe/30" strokeWidth={1} />
+          <h1 className="font-serif text-2xl sm:text-3xl text-luxury-black mb-3">Your Cart is Empty</h1>
+          <p className="text-luxury-taupe text-[14px] mb-6 sm:mb-8">Discover our exquisite collection of luxury bags and find your perfect companion.</p>
+          <Link href="/products" className="btn-luxury inline-flex items-center justify-center gap-2 sm:w-auto">
+            <ArrowLeft size={15} /> Explore Collection
           </Link>
         </div>
       </div>
@@ -29,107 +29,58 @@ export default function CartPage() {
 
   return (
     <div className="min-h-screen bg-luxury-cream">
-      <div className="max-w-[1440px] mx-auto px-8 py-12">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <h1 className="font-serif text-4xl text-luxury-black mb-2">Shopping Cart</h1>
-          <p className="text-luxury-taupe text-sm mb-12">{items.length} item{items.length > 1 ? "s" : ""} in your cart</p>
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 py-8 sm:py-12">
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+          <h1 className="font-serif text-2xl sm:text-4xl text-luxury-black mb-1 sm:mb-2">Shopping Cart</h1>
+          <p className="text-luxury-taupe text-[13px] sm:text-sm mb-8 sm:mb-12">{items.length} item{items.length > 1 ? "s" : ""}</p>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-          <div className="lg:col-span-2 space-y-6">
-            {items.map((item, index) => (
-              <motion.div
-                key={item.productId}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="flex gap-6 p-6 bg-white luxury-card"
-              >
-                <Link href={`/products/${item.productId}`} className="w-28 h-32 flex-shrink-0 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-12">
+          <div className="lg:col-span-2 space-y-4 sm:space-y-6">
+            {items.map((item, i) => (
+              <motion.div key={item.productId} initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }} className="flex gap-4 p-4 sm:p-6 bg-white luxury-card">
+                <Link href={`/products/${item.productId}`} className="w-20 h-24 sm:w-28 sm:h-32 flex-shrink-0 overflow-hidden">
                   <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                 </Link>
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between">
-                    <Link href={`/products/${item.productId}`} className="font-serif text-lg text-luxury-black hover:text-luxury-gold transition-colors">
-                      {item.name}
-                    </Link>
-                    <button onClick={() => removeItem(item.productId)} className="p-1 text-luxury-taupe hover:text-red-500 transition-colors">
-                      <X size={16} />
-                    </button>
-                  </div>
-                  {item.size && <p className="text-xs text-luxury-taupe mt-1">Size: {item.size}</p>}
-                  <p className="text-sm font-medium text-luxury-black mt-2">&#8377;{item.price.toLocaleString("en-IN")}</p>
-
-                  <div className="flex items-center justify-between mt-4">
-                    <div className="flex items-center border border-luxury-sand">
-                      <button onClick={() => updateQuantity(item.productId, item.quantity - 1)} className="px-3 py-2 hover:bg-luxury-beige transition-colors">
-                        <Minus size={12} />
-                      </button>
-                      <span className="px-4 py-2 text-sm border-x border-luxury-sand min-w-[44px] text-center">{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.productId, item.quantity + 1)} className="px-3 py-2 hover:bg-luxury-beige transition-colors">
-                        <Plus size={12} />
-                      </button>
+                <div className="flex-1 min-w-0 flex flex-col justify-between">
+                  <div>
+                    <div className="flex justify-between gap-2">
+                      <Link href={`/products/${item.productId}`} className="font-serif text-[15px] sm:text-lg text-luxury-black active:text-luxury-gold transition-colors leading-[1.2]">{item.name}</Link>
+                      <button onClick={() => removeItem(item.productId)} className="p-1 text-luxury-taupe active:text-red-500 transition-colors shrink-0"><X size={15} /></button>
                     </div>
-                    <p className="text-sm font-medium text-luxury-black">
-                      &#8377;{(item.price * item.quantity).toLocaleString("en-IN")}
-                    </p>
+                    {item.size && <p className="text-[11px] text-luxury-taupe mt-0.5">Size: {item.size}</p>}
+                    <p className="text-[13px] sm:text-sm font-medium text-luxury-black mt-1.5">&#8377;{item.price.toLocaleString("en-IN")}</p>
+                  </div>
+                  <div className="flex items-center justify-between mt-3">
+                    <div className="flex items-center border border-luxury-sand">
+                      <button onClick={() => updateQuantity(item.productId, item.quantity - 1)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Minus size={11} /></button>
+                      <span className="px-3 py-1.5 text-[13px] border-x border-luxury-sand min-w-[36px] text-center">{item.quantity}</span>
+                      <button onClick={() => updateQuantity(item.productId, item.quantity + 1)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Plus size={11} /></button>
+                    </div>
+                    <p className="text-[13px] sm:text-sm font-medium">&#8377;{(item.price * item.quantity).toLocaleString("en-IN")}</p>
                   </div>
                 </div>
               </motion.div>
             ))}
-
-            <div className="flex gap-4 pt-4">
-              <Link href="/products" className="flex items-center gap-2 text-sm text-luxury-taupe hover:text-luxury-black transition-colors">
-                <ArrowLeft size={16} /> Continue Shopping
-              </Link>
-              <button onClick={clearCart} className="text-sm text-luxury-taupe hover:text-red-500 transition-colors ml-auto">
-                Clear Cart
-              </button>
+            <div className="flex gap-4 pt-2">
+              <Link href="/products" className="flex items-center gap-1.5 text-[13px] text-luxury-taupe active:text-luxury-black transition-colors"><ArrowLeft size={14} /> Continue Shopping</Link>
+              <button onClick={clearCart} className="text-[13px] text-luxury-taupe active:text-red-500 transition-colors ml-auto">Clear Cart</button>
             </div>
           </div>
 
           <div>
-            <div className="bg-white p-8 luxury-card sticky top-28">
-              <h3 className="font-serif text-xl text-luxury-black mb-6">Order Summary</h3>
-
-              <div className="space-y-4 mb-6">
-                <div className="flex justify-between text-sm">
-                  <span className="text-luxury-taupe">Subtotal</span>
-                  <span className="text-luxury-black font-medium">&#8377;{subtotal.toLocaleString("en-IN")}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-luxury-taupe flex items-center gap-2"><Truck size={14} /> Shipping</span>
-                  <span className="text-luxury-black">{shipping === 0 ? <span className="text-green-700">Free</span> : `₹${shipping.toLocaleString("en-IN")}`}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-luxury-taupe">Estimated Tax</span>
-                  <span className="text-luxury-black">&#8377;{estimatedTax.toLocaleString("en-IN")}</span>
-                </div>
+            <div className="bg-white p-6 sm:p-8 luxury-card lg:sticky lg:top-24">
+              <h3 className="font-serif text-lg sm:text-xl text-luxury-black mb-5 sm:mb-6">Order Summary</h3>
+              <div className="space-y-3 sm:space-y-4 mb-5 sm:mb-6">
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span className="text-luxury-black font-medium">&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe flex items-center gap-1.5"><Truck size={13} /> Shipping</span><span className="text-luxury-black">{shipping === 0 ? <span className="text-green-700">Free</span> : `&#8377;${shipping}`}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Estimated Tax</span><span className="text-luxury-black">&#8377;{tax.toLocaleString("en-IN")}</span></div>
               </div>
-
-              <div className="flex gap-3 mb-6">
-                <div className="flex-1 relative">
-                  <Tag size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-luxury-taupe" />
-                  <input type="text" placeholder="Coupon code" className="w-full pl-10 pr-3 py-3 text-sm border border-luxury-sand outline-none focus:border-luxury-gold" />
-                </div>
-                <button className="px-5 py-3 text-xs tracking-[0.1em] uppercase bg-luxury-black text-white font-medium hover:bg-luxury-gold hover:text-luxury-black transition-colors">
-                  Apply
-                </button>
+              <div className="border-t border-luxury-sand pt-4 mb-6 sm:mb-8">
+                <div className="flex justify-between"><span className="text-base font-medium text-luxury-black">Total</span><span className="text-base sm:text-lg font-medium text-luxury-black">&#8377;{total.toLocaleString("en-IN")}</span></div>
               </div>
-
-              <div className="border-t border-luxury-sand pt-4 mb-8">
-                <div className="flex justify-between">
-                  <span className="text-base font-medium text-luxury-black">Total</span>
-                  <span className="text-lg font-medium text-luxury-black">&#8377;{total.toLocaleString("en-IN")}</span>
-                </div>
-                <p className="text-xs text-luxury-taupe mt-1">Including all taxes</p>
-              </div>
-
-              <Link href="/checkout" className="btn-luxury w-full text-center block">
-                Proceed to Checkout
-              </Link>
-
-              <p className="text-xs text-luxury-taupe text-center mt-4">Free shipping on orders above &#8377;10,000</p>
+              <Link href="/checkout" className="btn-luxury w-full text-center block">Proceed to Checkout</Link>
+              <p className="text-[11px] sm:text-xs text-luxury-taupe text-center mt-3 sm:mt-4">Free shipping above &#8377;10,000</p>
             </div>
           </div>
         </div>
