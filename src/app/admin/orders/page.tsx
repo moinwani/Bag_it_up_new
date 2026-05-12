@@ -1,33 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 
-const orders = [
-  { id: "BIU-ABC123", customer: "Priya Sharma", email: "priya@example.com", date: "2024-10-15", items: 2, total: "₹24,900", status: "Delivered", payment: "Paid" },
-  { id: "BIU-DEF456", customer: "Ananya Patel", email: "ananya@example.com", date: "2024-10-14", items: 1, total: "₹34,900", status: "Processing", payment: "Paid" },
-  { id: "BIU-GHI789", customer: "Meera Kapoor", email: "meera@example.com", date: "2024-10-13", items: 3, total: "₹18,900", status: "Shipped", payment: "Paid" },
-  { id: "BIU-JKL012", customer: "Kavita Reddy", email: "kavita@example.com", date: "2024-10-12", items: 1, total: "₹45,900", status: "Delivered", payment: "Paid" },
-  { id: "BIU-MNO345", customer: "Riya Singh", email: "riya@example.com", date: "2024-10-11", items: 2, total: "₹15,900", status: "Pending", payment: "Pending" },
-];
+interface Order {
+  id: string;
+  order_number: string;
+  total: number;
+  status: string;
+  payment_status: string;
+  items: any[];
+  shipping_address: any;
+  created_at: string;
+}
 
 const statusColors: Record<string, string> = {
-  Delivered: "bg-green-50 text-green-700",
-  Processing: "bg-blue-50 text-blue-700",
-  Shipped: "bg-amber-50 text-amber-700",
-  Pending: "bg-gray-100 text-gray-600",
-  Cancelled: "bg-red-50 text-red-600",
+  delivered: "bg-green-50 text-green-700",
+  processing: "bg-blue-50 text-blue-700",
+  shipped: "bg-amber-50 text-amber-700",
+  pending: "bg-gray-100 text-gray-600",
+  cancelled: "bg-red-50 text-red-600",
 };
 
 export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/admin/orders?limit=100")
+      .then((r) => r.json())
+      .then((data) => {
+        setOrders(data.orders || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+    await fetch("/api/admin/orders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, status: newStatus }),
+    });
+    setOrders(orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
+  };
 
   const filtered = orders.filter((o) => {
-    const matchesSearch =
-      o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      o.customer.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "All" || o.status === statusFilter;
+    const matchesSearch = o.order_number.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === "All" || o.status === statusFilter.toLowerCase();
     return matchesSearch && matchesStatus;
   });
 
@@ -46,47 +68,54 @@ export default function AdminOrdersPage() {
         </select>
       </div>
 
-      <div className="bg-white luxury-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-luxury-sand bg-luxury-beige/30">
-                <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Order</th>
-                <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Customer</th>
-                <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Date</th>
-                <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Items</th>
-                <th className="text-right py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Total</th>
-                <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Status</th>
-                <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Payment</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((order) => (
-                <tr key={order.id} className="border-b border-luxury-sand hover:bg-luxury-beige/20 transition-colors">
-                  <td className="py-4 px-6 text-luxury-black font-medium">{order.id}</td>
-                  <td className="py-4 px-6">
-                    <p className="text-luxury-black">{order.customer}</p>
-                    <p className="text-xs text-luxury-taupe">{order.email}</p>
-                  </td>
-                  <td className="py-4 px-6 text-luxury-taupe">{order.date}</td>
-                  <td className="py-4 px-6 text-luxury-taupe">{order.items}</td>
-                  <td className="py-4 px-6 text-right text-luxury-black font-medium">{order.total}</td>
-                  <td className="py-4 px-6">
-                    <span className={`text-xs px-3 py-1 font-medium ${statusColors[order.status]}`}>
-                      {order.status}
-                    </span>
-                  </td>
-                  <td className="py-4 px-6">
-                    <span className={`text-xs ${order.payment === "Paid" ? "text-green-700" : "text-amber-700"}`}>
-                      {order.payment}
-                    </span>
-                  </td>
+      {loading ? (
+        <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" /></div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-white p-12 text-center text-luxury-taupe">No orders found.</div>
+      ) : (
+        <div className="bg-white luxury-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-luxury-sand bg-luxury-beige/30">
+                  <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Order</th>
+                  <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Date</th>
+                  <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Items</th>
+                  <th className="text-right py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Total</th>
+                  <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Status</th>
+                  <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Payment</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filtered.map((order) => (
+                  <tr key={order.id} className="border-b border-luxury-sand hover:bg-luxury-beige/20 transition-colors">
+                    <td className="py-4 px-6 text-luxury-black font-medium">{order.order_number}</td>
+                    <td className="py-4 px-6 text-luxury-taupe">{new Date(order.created_at).toLocaleDateString()}</td>
+                    <td className="py-4 px-6 text-luxury-taupe">{order.items?.length || 0}</td>
+                    <td className="py-4 px-6 text-right text-luxury-black font-medium">₹{order.total?.toLocaleString("en-IN")}</td>
+                    <td className="py-4 px-6">
+                      <select
+                        value={order.status}
+                        onChange={(e) => handleStatusUpdate(order.id, e.target.value)}
+                        className={`text-xs px-2 py-1 border-0 outline-none cursor-pointer ${statusColors[order.status] || "bg-gray-100"}`}
+                      >
+                        {["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"].map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-4 px-6">
+                      <span className={`text-xs ${order.payment_status === "paid" ? "text-green-700" : "text-amber-700"}`}>
+                        {order.payment_status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
