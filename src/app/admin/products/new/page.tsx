@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
+import { useState, useRef } from "react";
 import Link from "next/link";
-import { ArrowLeft, Upload, X, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Upload, X, Image } from "lucide-react";
 
 export default function NewProductPage() {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({
     name: "", slug: "", description: "", shortDescription: "",
     price: "", compareAtPrice: "", category: "Tote Bags", material: "",
@@ -13,16 +15,84 @@ export default function NewProductPage() {
     featured: false, bestseller: false, newArrival: false,
     seoTitle: "", seoDescription: "",
   });
+  const [images, setImages] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const target = e.target as HTMLInputElement;
     const value = target.type === "checkbox" ? target.checked : target.value;
-    setForm({ ...form, [target.name]: value });
+    const updated = { ...form, [target.name]: value };
+
+    if (target.name === "name" && typeof value === "string") {
+      updated.slug = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    }
+
+    setForm(updated);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files?.length) return;
+
+    setUploading(true);
+    const uploadedUrls: string[] = [];
+
+    for (const file of Array.from(files)) {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "products");
+
+      try {
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (data.url) uploadedUrls.push(data.url);
+      } catch (err) {
+        console.error("Upload failed:", err);
+      }
+    }
+
+    setImages([...images, ...uploadedUrls]);
+    setUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const removeImage = (index: number) => {
+    setImages(images.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Product data:", form);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          price: parseInt(form.price) || 0,
+          compareAtPrice: form.compareAtPrice ? parseInt(form.compareAtPrice) : null,
+          stock: parseInt(form.stock) || 0,
+          images,
+          colors: [form.color],
+          isActive: true,
+          reviewCount: 0,
+          rating: 0,
+        }),
+      });
+
+      if (res.ok) {
+        router.push("/admin/products");
+      } else {
+        const err = await res.json();
+        alert("Error: " + (err.error || "Failed to create product"));
+      }
+    } catch (err) {
+      alert("Failed to create product");
+    }
+
+    setSubmitting(false);
   };
 
   return (
@@ -61,11 +131,38 @@ export default function NewProductPage() {
 
             <div className="bg-white p-6 luxury-card">
               <h3 className="text-sm tracking-[0.1em] uppercase font-medium text-luxury-black mb-6">Product Images</h3>
-              <div className="border-2 border-dashed border-luxury-sand p-8 text-center hover:border-luxury-gold transition-colors cursor-pointer">
-                <Upload size={24} className="mx-auto mb-3 text-luxury-taupe" />
-                <p className="text-sm text-luxury-taupe">Drag & drop images or click to browse</p>
-                <p className="text-xs text-luxury-taupe/60 mt-1">PNG, JPG up to 5MB</p>
-              </div>
+              {images.length > 0 && (
+                <div className="grid grid-cols-4 gap-3 mb-4">
+                  {images.map((url, i) => (
+                    <div key={i} className="relative aspect-square overflow-hidden border border-luxury-sand">
+                      <img src={url} alt="" className="w-full h-full object-cover" />
+                      <button type="button" onClick={() => removeImage(i)} className="absolute top-1 right-1 w-6 h-6 bg-white/90 flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors">
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="w-full border-2 border-dashed border-luxury-sand p-8 text-center hover:border-luxury-gold transition-colors cursor-pointer"
+              >
+                {uploading ? (
+                  <div className="flex items-center justify-center gap-2 text-luxury-taupe">
+                    <div className="w-5 h-5 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" />
+                    Uploading...
+                  </div>
+                ) : (
+                  <>
+                    <Upload size={24} className="mx-auto mb-3 text-luxury-taupe" />
+                    <p className="text-sm text-luxury-taupe">Click to upload images</p>
+                    <p className="text-xs text-luxury-taupe/60 mt-1">JPG, PNG, WebP</p>
+                  </>
+                )}
+              </button>
             </div>
 
             <div className="bg-white p-6 luxury-card">
@@ -139,10 +236,9 @@ export default function NewProductPage() {
               </div>
             </div>
 
-            <div className="flex gap-4">
-              <button type="submit" className="btn-luxury flex-1">Publish Product</button>
-              <button type="button" className="btn-luxury-outline flex-1">Save Draft</button>
-            </div>
+            <button type="submit" disabled={submitting} className="btn-luxury w-full disabled:opacity-50">
+              {submitting ? "Publishing..." : "Publish Product"}
+            </button>
           </div>
         </div>
       </form>
