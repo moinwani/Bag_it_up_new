@@ -1,0 +1,85 @@
+"use client";
+
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
+export function PromoBanner() {
+  return (
+    <section className="relative py-24 md:py-32 overflow-hidden">
+      <div className="absolute inset-0 bg-luxury-black" />
+      <div
+        className="absolute inset-0 opacity-15"
+        style={{
+          backgroundImage:
+            "url('https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=1920&q=80')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-luxury-black via-transparent to-luxury-black" />
+
+      <div className="relative max-w-[1440px] mx-auto px-8">
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-12">
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+            className="max-w-lg"
+          >
+            <span className="text-luxury-gold text-xs tracking-[0.3em] uppercase font-medium mb-4 block">
+              Limited Edition
+            </span>
+            <h2 className="font-serif text-4xl md:text-5xl text-white mb-6 leading-tight">
+              The Artisan
+              <br />
+              Collection
+            </h2>
+            <p className="text-white/50 text-base leading-relaxed mb-8">
+              Each piece in our Artisan Collection is meticulously handcrafted
+              by master artisans using centuries-old techniques and the finest
+              materials sourced from around the world.
+            </p>
+            <Link
+              href="/products?category=Luxury%20Collection"
+              className="btn-luxury bg-luxury-gold text-luxury-black hover:bg-luxury-gold-light inline-flex items-center gap-2"
+            >
+              Discover More <ArrowRight size={16} />
+            </Link>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+            className="flex gap-4"
+          >
+            <div className="w-40 h-56 md:w-52 md:h-72 overflow-hidden">
+              <img
+                src="https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=400&q=80"
+                alt="Artisan bag"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="w-40 h-56 md:w-52 md:h-72 overflow-hidden mt-8">
+              <img
+                src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=400&q=80"
+                alt="Artisan bag"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="w-40 h-56 md:w-52 md:h-72 overflow-hidden mt-16">
+              <img
+                src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=400&q=80"
+                alt="Artisan bag"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}

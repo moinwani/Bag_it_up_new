@@ -1,26 +1,129 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-luxury-black: #0a0a0a;
+  --color-luxury-cream: #fdfbf7;
+  --color-luxury-beige: #f5f0eb;
+  --color-luxury-gold: #c9a96e;
+  --color-luxury-gold-light: #d4b87a;
+  --color-luxury-gold-dark: #b8944f;
+  --color-luxury-taupe: #8b7d6b;
+  --color-luxury-charcoal: #1a1a1a;
+  --color-luxury-sand: #e8e0d5;
+  --color-luxury-ivory: #fafaf8;
+  --color-luxury-rose: #e8d5d0;
+  --font-serif: "Playfair Display", "Georgia", serif;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c9a96e #1a1a1a;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #fdfbf7;
+  color: #0a0a0a;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: #c9a96e;
+  color: #fff;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
+}
+
+.luxury-gradient {
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #2a2a2a 100%);
+}
+
+.luxury-gold-gradient {
+  background: linear-gradient(135deg, #c9a96e 0%, #d4b87a 50%, #b8944f 100%);
+}
+
+.luxury-text-gradient {
+  background: linear-gradient(135deg, #c9a96e 0%, #d4b87a 40%, #e8d5b0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.luxury-border {
+  border: 1px solid rgba(201, 169, 110, 0.2);
+}
+
+.luxury-shadow {
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.06);
+}
+
+.luxury-shadow-lg {
+  box-shadow: 0 10px 60px rgba(0, 0, 0, 0.08);
+}
+
+.luxury-card {
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.luxury-card:hover {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+.btn-luxury {
+  background: #0a0a0a;
+  color: #fdfbf7;
+  padding: 14px 36px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-luxury:hover {
+  background: #c9a96e;
+  color: #0a0a0a;
+}
+
+.btn-luxury-outline {
+  background: transparent;
+  color: #0a0a0a;
+  padding: 14px 36px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+  border: 1px solid #0a0a0a;
+  cursor: pointer;
+}
+
+.btn-luxury-outline:hover {
+  background: #0a0a0a;
+  color: #fdfbf7;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
