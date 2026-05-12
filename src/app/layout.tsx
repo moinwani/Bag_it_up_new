@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { CartProvider } from "@/components/ui/CartProvider";
+import { AuthProvider } from "@/lib/auth-context";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -45,11 +45,11 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full`}
     >
       <body className="min-h-full flex flex-col bg-luxury-cream">
-        <CartProvider>
+        <AuthProvider>
           <Header />
           <main className="flex-1">{children}</main>
           <Footer />
-        </CartProvider>
+        </AuthProvider>
       </body>
     </html>
   );

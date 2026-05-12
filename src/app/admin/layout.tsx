@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, Package, ShoppingBag, Users, Settings,
   TrendingUp, ChevronLeft, Menu, Tag, Image, LogOut
 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 const sidebarLinks = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/admin" },
@@ -22,6 +23,24 @@ const sidebarLinks = [
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading, signOut } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push("/auth/login");
+    }
+  }, [user, loading, router]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-luxury-cream">
+        <div className="w-8 h-8 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) return null;
 
   return (
     <div className="min-h-screen bg-luxury-cream flex">
@@ -62,11 +81,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           })}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-white/10">
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-white/10 space-y-2">
           <Link href="/" className="flex items-center gap-3 px-3 py-2.5 text-sm text-white/50 hover:text-white transition-colors">
             <LogOut size={18} />
             {sidebarOpen && <span>View Store</span>}
           </Link>
+          <button
+            onClick={() => signOut()}
+            className="flex items-center gap-3 px-3 py-2.5 text-sm text-white/50 hover:text-red-400 transition-colors w-full"
+          >
+            <Settings size={18} />
+            {sidebarOpen && <span>Sign Out</span>}
+          </button>
         </div>
       </aside>
 
@@ -78,7 +104,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </h1>
           </div>
           <div className="flex items-center gap-4">
-            <span className="w-8 h-8 bg-luxury-gold rounded-full flex items-center justify-center text-white text-xs font-medium">A</span>
+            {user && (
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-luxury-taupe">{user.email}</span>
+                <span className="w-8 h-8 bg-luxury-gold rounded-full flex items-center justify-center text-white text-xs font-medium">
+                  {user.email?.charAt(0).toUpperCase()}
+                </span>
+              </div>
+            )}
           </div>
         </header>
         <div className="p-8">{children}</div>

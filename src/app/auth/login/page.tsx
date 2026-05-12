@@ -4,31 +4,34 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, User, ArrowRight } from "lucide-react";
+import { Mail, Lock, ArrowRight } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { supabase } = useAuth();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Login failed");
-        return;
-      }
-      router.push("/account");
-    } catch {
-      setError("Something went wrong");
+    setLoading(true);
+
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: form.email,
+      password: form.password,
+    });
+
+    setLoading(false);
+
+    if (authError) {
+      setError(authError.message);
+      return;
     }
+
+    router.push("/admin");
   };
 
   return (
@@ -46,7 +49,7 @@ export default function LoginPage() {
             </h1>
           </Link>
           <h2 className="font-serif text-3xl text-luxury-black mb-3">Welcome Back</h2>
-          <p className="text-luxury-taupe text-sm">Sign in to your account to continue</p>
+          <p className="text-luxury-taupe text-sm">Sign in to manage your store</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white p-8 luxury-card space-y-5">
@@ -78,8 +81,8 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <button type="submit" className="btn-luxury w-full flex items-center justify-center gap-2">
-            Sign In <ArrowRight size={16} />
+          <button type="submit" disabled={loading} className="btn-luxury w-full flex items-center justify-center gap-2 disabled:opacity-50">
+            {loading ? "Signing in..." : <>Sign In <ArrowRight size={16} /></>}
           </button>
 
           <p className="text-center text-sm text-luxury-taupe">

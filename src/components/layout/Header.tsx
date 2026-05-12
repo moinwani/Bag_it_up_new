@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore, useWishlistStore } from "@/lib/store";
-import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { Search, ShoppingBag, Heart, User, Menu, X, ChevronDown, LogOut } from "lucide-react";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -34,6 +35,7 @@ export function Header() {
 
   const totalItems = useCartStore((s) => s.totalItems());
   const wishlistCount = typeof window !== "undefined" ? useWishlistStore.getState().items.length : 0;
+  const { user, signOut } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 40);
@@ -152,10 +154,13 @@ export function Header() {
               </Link>
 
               <Link
-                href="/account"
-                className="hidden sm:block p-2 hover:text-luxury-gold transition-colors"
+                href={user ? "/admin" : "/auth/login"}
+                className="hidden sm:block p-2 hover:text-luxury-gold transition-colors relative group"
               >
                 <User size={20} />
+                {user && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-green-500 rounded-full" />
+                )}
               </Link>
 
               <Link
@@ -261,14 +266,22 @@ export function Header() {
                     </div>
                   ))}
                 </nav>
-                <div className="mt-8 pt-8 border-t border-luxury-sand">
+                <div className="mt-8 pt-8 border-t border-luxury-sand space-y-2">
                   <Link
-                    href="/account"
+                    href={user ? "/admin" : "/auth/login"}
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex items-center gap-3 py-2 text-sm text-luxury-taupe hover:text-luxury-gold transition-colors"
                   >
-                    <User size={18} /> My Account
+                    <User size={18} /> {user ? "Admin Panel" : "Sign In"}
                   </Link>
+                  {user && (
+                    <button
+                      onClick={() => { signOut(); setMobileMenuOpen(false); }}
+                      className="flex items-center gap-3 py-2 text-sm text-red-400 hover:text-red-500 transition-colors w-full"
+                    >
+                      <LogOut size={18} /> Sign Out
+                    </button>
+                  )}
                 </div>
               </div>
             </motion.div>
