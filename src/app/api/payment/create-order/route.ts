@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import Razorpay from "razorpay";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID!,
-  key_secret: process.env.RAZORPAY_KEY_SECRET!,
-});
+function getRazorpay() {
+  return new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID!,
+    key_secret: process.env.RAZORPAY_KEY_SECRET!,
+  });
+}
 
 export async function POST(request: NextRequest) {
   const { amount, currency = "INR", receipt } = await request.json();
@@ -19,6 +21,7 @@ export async function POST(request: NextRequest) {
     receipt: receipt || `rcpt_${Date.now()}`,
   };
 
+  const razorpay = getRazorpay();
   const order = await razorpay.orders.create(options);
 
   return NextResponse.json({
