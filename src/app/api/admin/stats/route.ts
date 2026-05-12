@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
-import { getSupabaseForRequest } from "@/lib/supabase";
+import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 
 export async function GET() {
   const supabase = getSupabaseForRequest();
+  const supabaseAdmin = getSupabaseAdmin();
 
-  const [{ count: totalProducts }, { count: totalOrders }, { count: totalCustomers }] = await Promise.all([
+  const [{ count: totalProducts }, { count: totalOrders }] = await Promise.all([
     supabase.from("products").select("*", { count: "exact", head: true }),
     supabase.from("orders").select("*", { count: "exact", head: true }),
-    supabase.auth.admin.listUsers().then((r) => ({ data: [], count: r.data?.users?.length || 0, error: r.error })),
   ]);
+
+  const { data: usersData } = await supabaseAdmin.auth.admin.listUsers();
+  const totalCustomers = usersData?.users?.length || 0;
 
   const { data: revenueData } = await supabase
     .from("orders")
