@@ -124,3 +124,26 @@ CREATE POLICY "Admin all orders" ON orders FOR ALL USING (auth.uid() IN (SELECT 
 CREATE POLICY "Users own wishlist" ON wishlists FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users insert wishlist" ON wishlists FOR INSERT WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users update wishlist" ON wishlists FOR UPDATE USING (auth.uid() = user_id);
+
+-- Banners table
+CREATE TABLE banners (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  title TEXT NOT NULL DEFAULT '',
+  subtitle TEXT DEFAULT '',
+  image TEXT NOT NULL DEFAULT '',
+  link TEXT DEFAULT '',
+  position TEXT DEFAULT 'hero' CHECK (position IN ('hero', 'promo', 'secondary')),
+  is_active BOOLEAN DEFAULT true,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_banners_active ON banners(is_active);
+
+CREATE TRIGGER banners_updated_at BEFORE UPDATE ON banners FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+ALTER TABLE banners ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public read banners" ON banners FOR SELECT USING (is_active = true);
+CREATE POLICY "Admin all banners" ON banners FOR ALL USING (auth.role() = 'authenticated');
