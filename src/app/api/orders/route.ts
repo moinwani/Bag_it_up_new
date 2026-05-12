@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseForRequest } from "@/lib/supabase";
+import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 
 export async function POST(request: NextRequest) {
   const supabase = getSupabaseForRequest();
+  const adminClient = getSupabaseAdmin();
   const authHeader = request.headers.get("authorization");
   const token = authHeader?.replace("Bearer ", "");
 
@@ -18,7 +19,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json();
   const orderNumber = "BIU-" + Date.now().toString(36).toUpperCase();
 
-  const { data, error } = await supabase
+  const { data, error } = await adminClient
     .from("orders")
     .insert({ ...body, user_id: user.id, order_number: orderNumber })
     .select()

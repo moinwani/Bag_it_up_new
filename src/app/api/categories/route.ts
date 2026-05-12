@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseForRequest } from "@/lib/supabase";
+import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 import { mapCategoryFromDB } from "@/lib/mapper";
 
 const demoCategories = [
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   }
-  const supabase = getSupabaseForRequest();
+  const supabase = getSupabaseAdmin();
   const body = await request.json();
   const { data, error } = await supabase.from("categories").insert(body).select().single();
 

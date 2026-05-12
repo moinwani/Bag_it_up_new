@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseForRequest } from "@/lib/supabase";
+import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 import { mapProductFromDB, mapProductToDB } from "@/lib/mapper";
 
 const demoProducts = [
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   }
-  const supabase = getSupabaseForRequest();
+  const supabase = getSupabaseAdmin();
   const body = await request.json();
   const dbData = mapProductToDB(body);
   const { data, error } = await supabase.from("products").insert(dbData).select().single();

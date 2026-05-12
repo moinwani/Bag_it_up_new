@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseForRequest } from "@/lib/supabase";
+import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 import { mapProductFromDB, mapProductToDB } from "@/lib/mapper";
 
 const demoProducts = [
@@ -49,7 +49,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   if (!isSupabaseConfigured()) return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
-  const supabase = getSupabaseForRequest();
+  const supabase = getSupabaseAdmin();
   const { id: recordId } = await params;
   const body = await request.json();
   const { data, error } = await supabase.from("products").update(mapProductToDB(body)).eq("id", recordId).select().single();
@@ -62,7 +62,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   if (!isSupabaseConfigured()) return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
-  const supabase = getSupabaseForRequest();
+  const supabase = getSupabaseAdmin();
   const { id: recordId } = await params;
   const { error } = await supabase.from("products").delete().eq("id", recordId);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
