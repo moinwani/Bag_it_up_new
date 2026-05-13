@@ -108,7 +108,7 @@ export function Header() {
               </Link>
 
               <Link
-                href={user ? "/admin" : "/auth/login"}
+                href={user ? (user.user_metadata?.role === "admin" ? "/admin" : "/account") : "/auth/login"}
                 className={`hidden sm:block p-1.5 sm:p-2 transition-colors relative ${textColor} hover:text-luxury-gold`}
               >
                 <User size={19} strokeWidth={1.5} />
@@ -228,11 +228,11 @@ export function Header() {
                   {user ? (
                     <>
                       <Link
-                        href="/admin"
+                        href={user.user_metadata?.role === "admin" ? "/admin" : "/account"}
                         onClick={() => setMobileMenuOpen(false)}
                         className="flex items-center gap-3 text-sm text-luxury-taupe hover:text-luxury-black transition-colors"
                       >
-                        <User size={18} strokeWidth={1.5} /> Admin Panel
+                        <User size={18} strokeWidth={1.5} /> {user.user_metadata?.role === "admin" ? "Admin Panel" : "My Account"}
                       </Link>
                       <button
                         onClick={() => { signOut(); setMobileMenuOpen(false); }}
