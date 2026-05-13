@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, CreditCard, Shield, Lock, Check } from "lucide-react";
 import { useCartStore } from "@/lib/store";
-
-declare global { interface Window { Razorpay: any; } }
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore();
@@ -21,14 +19,6 @@ export default function CheckoutPage() {
   const shipping = subtotal > 10000 ? 0 : 499;
   const tax = Math.round(subtotal * 0.12);
   const total = subtotal + shipping + tax;
-
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => setRazorpayLoaded(true);
-    document.body.appendChild(script);
-    return () => { document.body.removeChild(script); };
-  }, []);
 
   if (items.length === 0 && !orderPlaced) {
     return (
@@ -46,42 +36,20 @@ export default function CheckoutPage() {
   };
 
   const handlePlaceOrder = async () => {
-    if (!razorpayLoaded) return;
-    try {
-      const res = await fetch("/api/payment/create-order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: total }) });
-      if (!res.ok) { alert("Payment setup failed. Please try again."); return; }
-      const { orderId } = await res.json();
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "rzp_test_xxx", amount: Math.round(total * 100), currency: "INR",
-        name: "Bag It Up", description: "Luxury Fashion Bags", order_id: orderId,
-        handler: async function (response: any) {
-          try {
-            const vr = await fetch("/api/payment/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(response) });
-            const vd = await vr.json();
-            if (vd.verified) {
-              const orderNum = "BIU-" + Date.now().toString(36).toUpperCase();
-              setOrderNumber(orderNum);
-              setOrderPlaced(true);
-              clearCart();
-              fetch("/api/email/order-confirmation", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  email: formData.email,
-                  orderNumber: orderNum,
-                  total,
-                  items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
-                }),
-              }).catch(() => {});
-            } else { alert("Payment verification failed. Please contact support."); }
-          } catch { alert("Payment verification failed."); }
-        },
-        modal: { ondismiss: () => {} },
-        prefill: { name: `${formData.firstName} ${formData.lastName}`, email: formData.email, contact: formData.phone },
-        theme: { color: "#0a0a0a" },
-      };
-      new window.Razorpay(options).open();
-    } catch { alert("Payment failed. Please try again."); }
+    const orderNum = "BIU-" + Date.now().toString(36).toUpperCase();
+    setOrderNumber(orderNum);
+    setOrderPlaced(true);
+    clearCart();
+    fetch("/api/email/order-confirmation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: formData.email,
+        orderNumber: orderNum,
+        total,
+        items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
+      }),
+    }).catch(() => {});
   };
 
   if (orderPlaced) {
