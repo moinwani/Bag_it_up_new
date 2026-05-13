@@ -22,15 +22,33 @@ const playfairDisplay = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Bag It Up | Luxury Fashion Bags",
+  title: {
+    default: "Bag It Up | Luxury Fashion Bags & Designer Handbags",
+    template: "%s | Bag It Up",
+  },
   description:
-    "Discover exquisite luxury bags crafted with premium materials. Elevate your style with Bag It Up's exclusive collection of designer handbags, totes, and leather bags.",
-  keywords: "luxury bags, designer handbags, premium leather bags, tote bags, fashion bags",
+    "Discover exquisite luxury bags crafted with premium materials. Shop designer handbags, leather totes, sling bags, and exclusive luxury collections at Bag It Up.",
+  keywords: "luxury bags, designer handbags, premium leather bags, tote bags, sling bags, fashion bags, luxury collection, Indian luxury brand",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://bagitup.com"),
   openGraph: {
+    type: "website",
+    locale: "en_IN",
+    siteName: "Bag It Up",
+    title: "Bag It Up | Luxury Fashion Bags & Designer Handbags",
+    description: "Discover exquisite luxury bags crafted with premium materials. Shop designer handbags, leather totes, and exclusive collections.",
+  },
+  twitter: {
+    card: "summary_large_image",
     title: "Bag It Up | Luxury Fashion Bags",
     description: "Discover exquisite luxury bags crafted with premium materials.",
-    type: "website",
-    locale: "en_US",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-video-preview": -1, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  verification: {
+    google: "your-google-verification-code",
   },
 };
 
