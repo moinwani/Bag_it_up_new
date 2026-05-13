@@ -40,17 +40,24 @@ export default function CheckoutPage() {
     setOrderNumber(orderNum);
     setOrderPlaced(true);
     clearCart();
-    fetch("/api/email/order-confirmation", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+              fetch("/api/email/order-confirmation", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                  email: formData.email,
+                  customerName: `${formData.firstName} ${formData.lastName}`,
+                  customerEmail: formData.email,
                   orderNumber: orderNum,
                   total,
-                  customerName: `${formData.firstName} ${formData.lastName}`,
-                  items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
+                  items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+                  shipping: {
+                    street: formData.street,
+                    city: formData.city,
+                    state: formData.state,
+                    zipCode: formData.zipCode,
+                    phone: formData.phone,
+                  },
                 }),
-    }).catch(() => {});
+              }).catch(() => {});
   };
 
   if (orderPlaced) {
