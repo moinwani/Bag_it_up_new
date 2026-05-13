@@ -46,6 +46,16 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "ID required" }, { status: 400 });
+
+    const { data: banner } = await supabase.from("banners").select("image").eq("id", id).single();
+    if (banner?.image) {
+      try {
+        const { extractKeyFromUrl, deleteFromR2 } = await import("@/lib/r2");
+        const key = extractKeyFromUrl(banner.image);
+        if (key) await deleteFromR2(key);
+      } catch {}
+    }
+
     const { error } = await supabase.from("banners").delete().eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ message: "Banner deleted" });

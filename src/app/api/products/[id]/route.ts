@@ -64,6 +64,18 @@ export async function DELETE(
   if (!isSupabaseConfigured()) return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   const supabase = getSupabaseAdmin();
   const { id: recordId } = await params;
+
+  const { data: product } = await supabase.from("products").select("images").eq("id", recordId).single();
+  if (product?.images?.length) {
+    try {
+      const { extractKeyFromUrl, deleteFromR2 } = await import("@/lib/r2");
+      for (const imgUrl of product.images) {
+        const key = extractKeyFromUrl(imgUrl);
+        if (key) await deleteFromR2(key);
+      }
+    } catch {}
+  }
+
   const { error } = await supabase.from("products").delete().eq("id", recordId);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ message: "Product deleted" });

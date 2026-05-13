@@ -1,4 +1,4 @@
-import { S3Client } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
 
 const accountId = process.env.R2_ACCOUNT_ID!;
 const accessKeyId = process.env.R2_ACCESS_KEY_ID!;
@@ -14,3 +14,20 @@ export const r2Client = new S3Client({
     secretAccessKey,
   },
 });
+
+export function extractKeyFromUrl(url: string): string | null {
+  if (!url || !r2PublicUrl) return null;
+  if (url.startsWith(r2PublicUrl)) {
+    return url.replace(r2PublicUrl + "/", "");
+  }
+  return null;
+}
+
+export async function deleteFromR2(key: string) {
+  await r2Client.send(
+    new DeleteObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    })
+  );
+}
