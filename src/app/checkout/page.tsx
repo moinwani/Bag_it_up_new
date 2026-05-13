@@ -58,8 +58,22 @@ export default function CheckoutPage() {
           try {
             const vr = await fetch("/api/payment/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(response) });
             const vd = await vr.json();
-            if (vd.verified) { setOrderNumber("BIU-" + Date.now().toString(36).toUpperCase()); setOrderPlaced(true); clearCart(); }
-            else { alert("Payment verification failed. Please contact support."); }
+            if (vd.verified) {
+              const orderNum = "BIU-" + Date.now().toString(36).toUpperCase();
+              setOrderNumber(orderNum);
+              setOrderPlaced(true);
+              clearCart();
+              fetch("/api/email/order-confirmation", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  email: formData.email,
+                  orderNumber: orderNum,
+                  total,
+                  items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
+                }),
+              }).catch(() => {});
+            } else { alert("Payment verification failed. Please contact support."); }
           } catch { alert("Payment verification failed."); }
         },
         modal: { ondismiss: () => {} },
