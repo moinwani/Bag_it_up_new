@@ -1,10 +1,44 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+interface Banner {
+  id: string; title: string; subtitle: string; image: string; link: string; position: string; is_active: boolean;
+}
+
+const defaultHero = {
+  title: "The Art of",
+  titleGold: "Carrying",
+  subtitle: "Discover our exquisite collection of handcrafted luxury bags. Each piece tells a story of elegance and timeless sophistication.",
+  image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1920&q=80",
+  link: "/products",
+  link2: "/products?category=Luxury%20Collection",
+  label: "New Collection 2024",
+};
+
 export function HeroSection() {
+  const [banner, setBanner] = useState<Banner | null>(null);
+
+  useEffect(() => {
+    fetch("/api/banners")
+      .then((r) => r.json())
+      .then((d) => {
+        const hero = (d.banners || []).find((b: Banner) => b.position === "hero" && b.is_active !== false);
+        setBanner(hero || null);
+      })
+      .catch(() => {});
+  }, []);
+
+  const bgImage = banner?.image || defaultHero.image;
+  const title = banner?.title || defaultHero.title;
+  const titleGold = banner?.title ? "" : defaultHero.titleGold;
+  const subtitle = banner?.subtitle || defaultHero.subtitle;
+  const link = banner?.link || defaultHero.link;
+  const link2 = banner?.link || defaultHero.link2;
+
   return (
     <section className="relative h-[90svh] min-h-[600px] max-h-[900px] flex items-center overflow-hidden">
       <div className="absolute inset-0 luxury-gradient" />
@@ -14,11 +48,7 @@ export function HeroSection() {
       />
       <div
         className="absolute inset-0 opacity-[0.18]"
-        style={{
-          backgroundImage: "url('https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1920&q=80')",
-          backgroundSize: "cover",
-          backgroundPosition: "center 30%",
-        }}
+        style={{ backgroundImage: `url('${bgImage}')`, backgroundSize: "cover", backgroundPosition: "center 30%" }}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-luxury-black/60 via-transparent to-transparent" />
 
@@ -29,7 +59,7 @@ export function HeroSection() {
           transition={{ duration: 0.9, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
         >
           <span className="text-luxury-gold text-[11px] sm:text-xs tracking-[0.3em] uppercase font-medium mb-4 sm:mb-6 block">
-            New Collection 2024
+            {banner?.subtitle ? defaultHero.label : ""}
           </span>
         </motion.div>
 
@@ -39,8 +69,7 @@ export function HeroSection() {
           transition={{ duration: 0.9, delay: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
           className="font-serif text-[2.6rem] leading-[1.02] sm:text-5xl md:text-6xl lg:text-8xl text-white mb-5 sm:mb-8"
         >
-          The Art of<br />
-          <span className="text-luxury-gold">Carrying</span>
+          {title}{titleGold && <><br /><span className="text-luxury-gold">{titleGold}</span></>}
         </motion.h1>
 
         <motion.p
@@ -49,7 +78,7 @@ export function HeroSection() {
           transition={{ duration: 0.9, delay: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
           className="text-white/55 text-[15px] sm:text-lg leading-relaxed mb-8 sm:mb-10 max-w-md sm:max-w-lg"
         >
-          Discover our exquisite collection of handcrafted luxury bags. Each piece tells a story of elegance and timeless sophistication.
+          {subtitle}
         </motion.p>
 
         <motion.div
@@ -58,32 +87,17 @@ export function HeroSection() {
           transition={{ duration: 0.9, delay: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
           className="flex flex-col sm:flex-row gap-3 sm:gap-4"
         >
-          <Link href="/products" className="btn-luxury bg-luxury-gold text-luxury-black active:bg-luxury-gold-dark sm:w-auto inline-flex items-center justify-center gap-2">
+          <Link href={link} className="btn-luxury bg-luxury-gold text-luxury-black active:bg-luxury-gold-dark sm:w-auto inline-flex items-center justify-center gap-2">
             Explore Collection <ArrowRight size={16} />
           </Link>
           <Link
-            href="/products?category=Luxury%20Collection"
+            href={link2}
             className="btn-luxury-outline border-white/30 text-white active:bg-white active:text-luxury-black sm:w-auto inline-flex items-center justify-center gap-2"
           >
             Luxury Edit
           </Link>
         </motion.div>
       </div>
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1, duration: 0.8 }}
-        className="absolute bottom-6 sm:bottom-10 left-1/2 -translate-x-1/2 hidden sm:block"
-      >
-        <motion.div
-          animate={{ y: [0, 6, 0] }}
-          transition={{ repeat: Infinity, duration: 2 }}
-          className="w-5 h-8 border-2 border-white/25 rounded-full flex justify-center pt-1.5"
-        >
-          <div className="w-1 h-2 bg-white/40 rounded-full" />
-        </motion.div>
-      </motion.div>
     </section>
   );
 }
