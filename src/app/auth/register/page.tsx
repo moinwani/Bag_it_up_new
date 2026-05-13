@@ -22,7 +22,7 @@ export default function RegisterPage() {
     const { error: authError } = await supabase.auth.signUp({
       email: form.email,
       password: form.password,
-      options: { data: { name: form.name } },
+      options: { data: { name: form.name, role: "user" } },
     });
 
     setLoading(false);

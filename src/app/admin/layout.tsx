@@ -29,6 +29,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (!loading && !user) {
       router.push("/auth/login");
+    } else if (!loading && user && user.user_metadata?.role !== "admin") {
+      router.push("/");
     }
   }, [user, loading, router]);
 

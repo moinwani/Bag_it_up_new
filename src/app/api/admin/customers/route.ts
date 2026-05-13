@@ -1,18 +1,21 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
-export async function GET() {
+export async function PATCH(request: NextRequest) {
   try {
     const supabase = getSupabaseAdmin();
-    const { data } = await supabase.auth.admin.listUsers();
-    const users = (data?.users || []).map((u) => ({
-      id: u.id,
-      name: u.user_metadata?.name || u.email?.split("@")[0] || "User",
-      email: u.email,
-      created_at: u.created_at,
-      role: u.user_metadata?.role || "user",
-    }));
-    return NextResponse.json({ customers: users, total: users.length });
+    const { userId, role } = await request.json();
+
+    if (!userId || !role) {
+      return NextResponse.json({ error: "userId and role required" }, { status: 400 });
+    }
+
+    const { data, error } = await supabase.auth.admin.updateUserById(userId, {
+      user_metadata: { role },
+    });
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ user: data.user });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

@@ -1,14 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Shield, ShieldOff } from "lucide-react";
 
 interface Customer {
-  id: string;
-  name: string;
-  email: string;
-  created_at: string;
-  role: string;
+  id: string; name: string; email: string; created_at: string; role: string;
 }
 
 export default function AdminCustomersPage() {
@@ -19,17 +15,24 @@ export default function AdminCustomersPage() {
   useEffect(() => {
     fetch("/api/admin/customers")
       .then((r) => r.json())
-      .then((data) => {
-        setCustomers(data.customers || []);
-        setLoading(false);
-      })
+      .then((data) => { setCustomers(data.customers || []); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
 
+  const toggleRole = async (userId: string, currentRole: string) => {
+    const newRole = currentRole === "admin" ? "user" : "admin";
+    try {
+      await fetch("/api/admin/customers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, role: newRole }),
+      });
+      setCustomers(customers.map((c) => (c.id === userId ? { ...c, role: newRole } : c)));
+    } catch {}
+  };
+
   const filtered = customers.filter(
-    (c) =>
-      c.name?.toLowerCase().includes(search.toLowerCase()) ||
-      c.email?.toLowerCase().includes(search.toLowerCase())
+    (c) => c.name?.toLowerCase().includes(search.toLowerCase()) || c.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -55,6 +58,7 @@ export default function AdminCustomersPage() {
                   <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Email</th>
                   <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Role</th>
                   <th className="text-left py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Joined</th>
+                  <th className="text-right py-4 px-6 text-xs tracking-[0.1em] uppercase text-luxury-taupe font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -62,15 +66,24 @@ export default function AdminCustomersPage() {
                   <tr key={c.id} className="border-b border-luxury-sand hover:bg-luxury-beige/20 transition-colors">
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 bg-luxury-gold/20 rounded-full flex items-center justify-center text-luxury-gold text-xs font-medium">
-                          {c.name?.charAt(0)?.toUpperCase()}
-                        </div>
+                        <div className="w-8 h-8 bg-luxury-gold/20 rounded-full flex items-center justify-center text-luxury-gold text-xs font-medium">{c.name?.charAt(0)?.toUpperCase()}</div>
                         <span className="font-medium text-luxury-black">{c.name}</span>
                       </div>
                     </td>
                     <td className="py-4 px-6 text-luxury-taupe">{c.email}</td>
-                    <td className="py-4 px-6 text-luxury-taupe capitalize">{c.role}</td>
+                    <td className="py-4 px-6">
+                      <span className={`text-xs px-2 py-1 ${c.role === "admin" ? "bg-luxury-gold/20 text-luxury-gold" : "bg-gray-100 text-gray-600"}`}>{c.role}</span>
+                    </td>
                     <td className="py-4 px-6 text-luxury-taupe">{new Date(c.created_at).toLocaleDateString()}</td>
+                    <td className="py-4 px-6 text-right">
+                      <button
+                        onClick={() => toggleRole(c.id, c.role)}
+                        className={`p-1.5 transition-colors ${c.role === "admin" ? "text-red-500 hover:bg-red-50" : "text-luxury-gold hover:bg-luxury-gold/10"}`}
+                        title={c.role === "admin" ? "Revoke admin" : "Make admin"}
+                      >
+                        {c.role === "admin" ? <ShieldOff size={15} /> : <Shield size={15} />}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -43,12 +43,13 @@ export default function CheckoutPage() {
     fetch("/api/email/order-confirmation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: formData.email,
-        orderNumber: orderNum,
-        total,
-        items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
-      }),
+                body: JSON.stringify({
+                  email: formData.email,
+                  orderNumber: orderNum,
+                  total,
+                  customerName: `${formData.firstName} ${formData.lastName}`,
+                  items: items.map((i) => ({ name: i.name, quantity: i.quantity })),
+                }),
     }).catch(() => {});
   };
 
