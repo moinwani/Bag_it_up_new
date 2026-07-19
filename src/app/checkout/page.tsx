@@ -191,7 +191,7 @@ export default function CheckoutPage() {
                 <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Street / House Address</label><input type="text" name="street" value={formData.street} onChange={handleChange} className={inputClass("street")} required />{fieldError("street")}</div>
                 <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Landmark</label><input type="text" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="e.g. near Eves Garden School" className={inputClass("landmark")} required />{fieldError("landmark")}</div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
-                  {[{ n: "city", l: "City" }, { n: "state", l: "State" }, { n: "zipCode", l: "PIN Code" }, { n: "country", l: "Country" }].map((f) => (
+                  {[{ n: "city", l: "City" }, { n: "state", l: "State" }, { n: "zipCode", l: "PIN Code" }].map((f) => (
                     <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} inputMode={f.n === "zipCode" ? "numeric" : undefined} maxLength={f.n === "zipCode" ? 6 : undefined} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
