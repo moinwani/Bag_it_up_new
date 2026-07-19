@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseForRequest } from "@/lib/supabase";
+import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
+
+// Reads/writes use the service-role client (guest orders have no user_id, so RLS
+// user policies can't see them), which means every caller must be a verified admin.
+async function requireAdmin(request: NextRequest) {
+  const token = request.headers.get("authorization")?.replace("Bearer ", "");
+  if (!token) return null;
+  const supabase = getSupabaseForRequest();
+  const { data: { user }, error } = await supabase.auth.getUser(token);
+  if (error || !user || user.user_metadata?.role !== "admin") return null;
+  return user;
+}
 
 export async function GET(request: NextRequest) {
-  const supabase = getSupabaseForRequest();
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseAdmin();
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");
   const page = parseInt(searchParams.get("page") || "1");
@@ -27,7 +43,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const supabase = getSupabaseForRequest();
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
+  const supabase = getSupabaseAdmin();
   const body = await request.json();
   const { orderId, status } = body;
 
