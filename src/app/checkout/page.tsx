@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, CreditCard, Shield, Lock, Check } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
+import { deliveryFeeFor } from "@/lib/delivery";
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore();
@@ -21,7 +22,7 @@ export default function CheckoutPage() {
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
 
   const subtotal = totalPrice();
-  const shipping = subtotal > 10000 ? 0 : 499;
+  const shipping = deliveryFeeFor(subtotal);
   const total = subtotal + shipping;
 
   if (items.length === 0 && !orderPlaced) {
@@ -122,6 +123,8 @@ export default function CheckoutPage() {
           customerName: `${formData.firstName} ${formData.lastName}`,
           customerEmail: formData.email,
           orderNumber: data.order.order_number,
+          subtotal,
+          deliveryFee: shipping,
           total,
           items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
           shipping: {
@@ -243,7 +246,7 @@ export default function CheckoutPage() {
               </div>
               <div className="space-y-2.5 sm:space-y-3 pt-4 sm:pt-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span>&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Shipping</span><span>{shipping === 0 ? "Free" : `₹${shipping}`}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Delivery</span><span>{shipping === 0 ? <span className="text-green-700">Free</span> : `₹${shipping}`}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-3 sm:pt-4 mt-3 sm:mt-4">
                 <div className="flex justify-between"><span className="font-medium">Total</span><span className="font-medium text-base sm:text-lg">&#8377;{total.toLocaleString("en-IN")}</span></div>

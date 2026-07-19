@@ -117,7 +117,7 @@ export default function ProductDetailPage() {
               </div>
 
               <div className="border-t border-luxury-sand pt-6 sm:pt-8 grid grid-cols-3 gap-3 sm:gap-4">
-                {[{ icon: Truck, t: "Free Shipping", d: "Above ₹10,000" }, { icon: Shield, t: "2 Year Warranty", d: "Premium protection" }, { icon: RefreshCw, t: "Easy Returns", d: "15-day policy" }].map((item) => (
+                {[{ icon: Truck, t: "Free Delivery", d: "On orders ₹999+" }, { icon: Shield, t: "2 Year Warranty", d: "Premium protection" }, { icon: RefreshCw, t: "Easy Returns", d: "15-day policy" }].map((item) => (
                   <div key={item.t} className="flex flex-col items-center text-center gap-1.5">
                     <item.icon size={18} className="text-luxury-gold" strokeWidth={1.5} />
                     <p className="text-[10px] sm:text-xs font-medium text-luxury-black">{item.t}</p>

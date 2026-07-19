@@ -8,6 +8,8 @@ interface OrderData {
   customerName: string;
   customerEmail: string;
   orderNumber: string;
+  subtotal?: number;
+  deliveryFee?: number;
   total: number;
   items: { name: string; quantity: number; price: number }[];
   shipping: {
@@ -46,10 +48,17 @@ export async function sendOrderConfirmation(data: OrderData) {
                 <span style="font-size:14px;color:#0a0a0a">₹${(i.price * i.quantity).toLocaleString("en-IN")}</span>
               </div>
             `).join("")}
+            ${typeof data.deliveryFee === "number" ? `
+              <div style="display:flex;justify-content:space-between;padding:8px 0">
+                <span style="font-size:14px;color:#0a0a0a">Delivery</span>
+                <span style="font-size:14px;color:${data.deliveryFee === 0 ? "#15803d" : "#0a0a0a"}">${data.deliveryFee === 0 ? "FREE" : `₹${data.deliveryFee}`}</span>
+              </div>
+            ` : ""}
             <div style="display:flex;justify-content:space-between;padding-top:16px;margin-top:8px;border-top:1px solid #e8e0d5">
               <span style="font-size:15px;color:#0a0a0a;font-weight:600">Total</span>
               <span style="font-size:15px;color:#0a0a0a;font-weight:600">₹${data.total.toLocaleString("en-IN")}</span>
             </div>
+            <p style="font-size:11px;color:#8b7d6b;margin:8px 0 0;text-align:right">Incl. of all taxes</p>
           </div>
           <div style="background:white;padding:24px;border:1px solid #e8e0d5;margin-bottom:24px">
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 12px">Shipping Address</p>
@@ -118,7 +127,8 @@ async function sendAdminNotification(data: OrderData) {
             `).join("")}
           </div>
           <div style="text-align:right;padding:20px;background:#1a1a1a">
-            <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 4px">Total</p>
+            ${typeof data.deliveryFee === "number" ? `<p style="font-size:12px;color:#8b7d6b;margin:0 0 6px">Delivery: ${data.deliveryFee === 0 ? "FREE" : `₹${data.deliveryFee}`}</p>` : ""}
+            <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 4px">Total (incl. taxes)</p>
             <p style="font-size:22px;color:#c9a96e;font-weight:600;margin:0">₹${data.total.toLocaleString("en-IN")}</p>
           </div>
         </div>

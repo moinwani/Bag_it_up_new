@@ -4,11 +4,12 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Minus, Plus, X, ShoppingBag, ArrowLeft, Truck } from "lucide-react";
 import { useCartStore } from "@/lib/store";
+import { deliveryFeeFor, FREE_DELIVERY_THRESHOLD } from "@/lib/delivery";
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, totalPrice, clearCart } = useCartStore();
   const subtotal = totalPrice();
-  const shipping = subtotal > 10000 ? 0 : 499;
+  const shipping = deliveryFeeFor(subtotal);
   const total = subtotal + shipping;
 
   if (items.length === 0) {
@@ -72,14 +73,14 @@ export default function CartPage() {
               <h3 className="font-serif text-lg sm:text-xl text-luxury-black mb-5 sm:mb-6">Order Summary</h3>
               <div className="space-y-3 sm:space-y-4 mb-5 sm:mb-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span className="text-luxury-black font-medium">&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe flex items-center gap-1.5"><Truck size={13} /> Shipping</span><span className="text-luxury-black">{shipping === 0 ? <span className="text-green-700">Free</span> : `&#8377;${shipping}`}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe flex items-center gap-1.5"><Truck size={13} /> Delivery</span><span className="text-luxury-black">{shipping === 0 ? <span className="text-green-700">Free</span> : <>&#8377;{shipping}</>}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-4 mb-6 sm:mb-8">
                 <div className="flex justify-between"><span className="text-base font-medium text-luxury-black">Total</span><span className="text-base sm:text-lg font-medium text-luxury-black">&#8377;{total.toLocaleString("en-IN")}</span></div>
                 <p className="text-[11px] sm:text-xs text-luxury-taupe mt-1">Incl. of all taxes</p>
               </div>
               <Link href="/checkout" className="btn-luxury w-full text-center block">Proceed to Checkout</Link>
-              <p className="text-[11px] sm:text-xs text-luxury-taupe text-center mt-3 sm:mt-4">Free shipping above &#8377;10,000</p>
+              <p className="text-[11px] sm:text-xs text-luxury-taupe text-center mt-3 sm:mt-4">FREE delivery in Srinagar on orders &#8377;{FREE_DELIVERY_THRESHOLD.toLocaleString("en-IN")}+</p>
             </div>
           </div>
         </div>
