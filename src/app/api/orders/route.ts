@@ -33,9 +33,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Shipping address is missing ${field}` }, { status: 400 });
     }
   }
+  const phone = String(shipping_address.phone).replace(/[\s()-]/g, "").replace(/^(\+91|91|0)(?=[6-9]\d{9}$)/, "");
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    return NextResponse.json({ error: "A valid 10-digit Indian mobile number is required" }, { status: 400 });
+  }
+  const pin = String(shipping_address.zipCode || "").trim();
+  if (!/^190\d{3}$/.test(pin)) {
+    return NextResponse.json({ error: "We currently deliver within Srinagar (PIN 190xxx). Coming to more cities soon!" }, { status: 400 });
+  }
   if (![subtotal, shipping, tax, total].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0)) {
     return NextResponse.json({ error: "Invalid order totals" }, { status: 400 });
   }
+
+  // Store the normalized number — it's what the owner dials to coordinate delivery.
+  shipping_address.phone = phone;
 
   const orderNumber = "BIU-" + Date.now().toString(36).toUpperCase();
 
