@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, CreditCard, Shield, Lock, Check } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
+import { deliveryFeeFor } from "@/lib/delivery";
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore();
@@ -21,9 +22,8 @@ export default function CheckoutPage() {
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
 
   const subtotal = totalPrice();
-  const shipping = subtotal > 10000 ? 0 : 499;
-  const tax = Math.round(subtotal * 0.12);
-  const total = subtotal + shipping + tax;
+  const shipping = deliveryFeeFor(subtotal);
+  const total = subtotal + shipping;
 
   if (items.length === 0 && !orderPlaced) {
     return (
@@ -103,7 +103,7 @@ export default function CheckoutPage() {
           shipping_address: { ...formData, phone },
           subtotal,
           shipping,
-          tax,
+          tax: 0,
           total,
           payment_method: paymentMethod,
         }),
@@ -123,6 +123,8 @@ export default function CheckoutPage() {
           customerName: `${formData.firstName} ${formData.lastName}`,
           customerEmail: formData.email,
           orderNumber: data.order.order_number,
+          subtotal,
+          deliveryFee: shipping,
           total,
           items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
           shipping: {
@@ -189,7 +191,7 @@ export default function CheckoutPage() {
                 <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Street / House Address</label><input type="text" name="street" value={formData.street} onChange={handleChange} className={inputClass("street")} required />{fieldError("street")}</div>
                 <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Landmark</label><input type="text" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="e.g. near Eves Garden School" className={inputClass("landmark")} required />{fieldError("landmark")}</div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
-                  {[{ n: "city", l: "City" }, { n: "state", l: "State" }, { n: "zipCode", l: "PIN Code" }, { n: "country", l: "Country" }].map((f) => (
+                  {[{ n: "city", l: "City" }, { n: "state", l: "State" }, { n: "zipCode", l: "PIN Code" }].map((f) => (
                     <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} inputMode={f.n === "zipCode" ? "numeric" : undefined} maxLength={f.n === "zipCode" ? 6 : undefined} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
@@ -244,11 +246,11 @@ export default function CheckoutPage() {
               </div>
               <div className="space-y-2.5 sm:space-y-3 pt-4 sm:pt-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span>&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Shipping</span><span>{shipping === 0 ? "Free" : `₹${shipping}`}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Tax</span><span>&#8377;{tax.toLocaleString("en-IN")}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Delivery</span><span>{shipping === 0 ? <span className="text-green-700">Free</span> : `₹${shipping}`}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-3 sm:pt-4 mt-3 sm:mt-4">
                 <div className="flex justify-between"><span className="font-medium">Total</span><span className="font-medium text-base sm:text-lg">&#8377;{total.toLocaleString("en-IN")}</span></div>
+                <p className="text-[11px] sm:text-xs text-luxury-taupe mt-1">Incl. of all taxes</p>
               </div>
               <div className="mt-4 sm:mt-6 flex items-center gap-1.5 text-[11px] sm:text-xs text-luxury-taupe"><Lock size={11} /> Secure checkout</div>
             </div>
