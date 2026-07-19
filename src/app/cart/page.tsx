@@ -71,6 +71,23 @@ export default function CartPage() {
           <div>
             <div className="bg-white p-6 sm:p-8 luxury-card lg:sticky lg:top-24">
               <h3 className="font-serif text-lg sm:text-xl text-luxury-black mb-5 sm:mb-6">Order Summary</h3>
+              <div className="mb-5 sm:mb-6">
+                {shipping > 0 ? (
+                  <p className="text-[12px] sm:text-[13px] text-luxury-black mb-2">
+                    Add <span className="font-medium">&#8377;{(FREE_DELIVERY_THRESHOLD - subtotal).toLocaleString("en-IN")}</span> more for <span className="font-medium text-green-700">FREE delivery</span>
+                  </p>
+                ) : (
+                  <p className="text-[12px] sm:text-[13px] text-green-700 mb-2 flex items-center gap-1.5"><Truck size={13} /> You&rsquo;ve unlocked FREE delivery</p>
+                )}
+                <div className="h-1.5 bg-luxury-sand/60 rounded-full overflow-hidden">
+                  <motion.div
+                    className={`h-full rounded-full ${shipping === 0 ? "bg-green-600" : "bg-luxury-gold"}`}
+                    initial={false}
+                    animate={{ width: `${Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100)}%` }}
+                    transition={{ duration: 0.4 }}
+                  />
+                </div>
+              </div>
               <div className="space-y-3 sm:space-y-4 mb-5 sm:mb-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span className="text-luxury-black font-medium">&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe flex items-center gap-1.5"><Truck size={13} /> Delivery</span><span className="text-luxury-black">{shipping === 0 ? <span className="text-green-700">Free</span> : <>&#8377;{shipping}</>}</span></div>
