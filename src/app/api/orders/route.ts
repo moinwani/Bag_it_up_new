@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
+import { deliveryFeeFor } from "@/lib/delivery";
 
 export async function POST(request: NextRequest) {
   const supabase = getSupabaseForRequest();
@@ -48,6 +49,37 @@ export async function POST(request: NextRequest) {
   // Store the normalized number — it's what the owner dials to coordinate delivery.
   shipping_address.phone = phone;
 
+  // Never trust client-sent prices: recompute everything from the products table.
+  for (const item of items) {
+    if (typeof item?.productId !== "string" || !Number.isInteger(item?.quantity) || item.quantity < 1 || item.quantity > 99) {
+      return NextResponse.json({ error: "Invalid item in order" }, { status: 400 });
+    }
+  }
+  const { data: dbProducts, error: productsError } = await adminClient
+    .from("products")
+    .select("id, name, price, is_active")
+    .in("id", items.map((i) => i.productId));
+  if (productsError) {
+    return NextResponse.json({ error: productsError.message }, { status: 500 });
+  }
+  const productById = new Map((dbProducts || []).map((p) => [p.id, p]));
+  let serverSubtotal = 0;
+  for (const item of items) {
+    const product = productById.get(item.productId);
+    if (!product || !product.is_active) {
+      return NextResponse.json({ error: `"${item.name || item.productId}" is no longer available — please refresh your cart` }, { status: 400 });
+    }
+    if (item.price !== product.price) {
+      return NextResponse.json({ error: "Prices have changed since you added items — please refresh your cart" }, { status: 400 });
+    }
+    serverSubtotal += product.price * item.quantity;
+  }
+  const serverShipping = deliveryFeeFor(serverSubtotal);
+  const serverTotal = serverSubtotal + serverShipping;
+  if (subtotal !== serverSubtotal || shipping !== serverShipping || tax !== 0 || total !== serverTotal) {
+    return NextResponse.json({ error: "Order total doesn't match current prices — please refresh your cart" }, { status: 400 });
+  }
+
   const orderNumber = "BIU-" + Date.now().toString(36).toUpperCase();
 
   const { data, error } = await adminClient
@@ -57,10 +89,10 @@ export async function POST(request: NextRequest) {
       order_number: orderNumber,
       items,
       shipping_address,
-      subtotal,
-      shipping,
-      tax,
-      total,
+      subtotal: serverSubtotal,
+      shipping: serverShipping,
+      tax: 0,
+      total: serverTotal,
       payment_method: payment_method || "cod",
       status: "pending",
       payment_status: "pending",
