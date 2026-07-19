@@ -22,8 +22,7 @@ export default function CheckoutPage() {
 
   const subtotal = totalPrice();
   const shipping = subtotal > 10000 ? 0 : 499;
-  const tax = Math.round(subtotal * 0.12);
-  const total = subtotal + shipping + tax;
+  const total = subtotal + shipping;
 
   if (items.length === 0 && !orderPlaced) {
     return (
@@ -103,7 +102,7 @@ export default function CheckoutPage() {
           shipping_address: { ...formData, phone },
           subtotal,
           shipping,
-          tax,
+          tax: 0,
           total,
           payment_method: paymentMethod,
         }),
@@ -245,10 +244,10 @@ export default function CheckoutPage() {
               <div className="space-y-2.5 sm:space-y-3 pt-4 sm:pt-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span>&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Shipping</span><span>{shipping === 0 ? "Free" : `₹${shipping}`}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Tax</span><span>&#8377;{tax.toLocaleString("en-IN")}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-3 sm:pt-4 mt-3 sm:mt-4">
                 <div className="flex justify-between"><span className="font-medium">Total</span><span className="font-medium text-base sm:text-lg">&#8377;{total.toLocaleString("en-IN")}</span></div>
+                <p className="text-[11px] sm:text-xs text-luxury-taupe mt-1">Incl. of all taxes</p>
               </div>
               <div className="mt-4 sm:mt-6 flex items-center gap-1.5 text-[11px] sm:text-xs text-luxury-taupe"><Lock size={11} /> Secure checkout</div>
             </div>

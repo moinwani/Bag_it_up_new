@@ -9,8 +9,7 @@ export default function CartPage() {
   const { items, removeItem, updateQuantity, totalPrice, clearCart } = useCartStore();
   const subtotal = totalPrice();
   const shipping = subtotal > 10000 ? 0 : 499;
-  const tax = Math.round(subtotal * 0.12);
-  const total = subtotal + shipping + tax;
+  const total = subtotal + shipping;
 
   if (items.length === 0) {
     return (
@@ -74,10 +73,10 @@ export default function CartPage() {
               <div className="space-y-3 sm:space-y-4 mb-5 sm:mb-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span className="text-luxury-black font-medium">&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe flex items-center gap-1.5"><Truck size={13} /> Shipping</span><span className="text-luxury-black">{shipping === 0 ? <span className="text-green-700">Free</span> : `&#8377;${shipping}`}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Estimated Tax</span><span className="text-luxury-black">&#8377;{tax.toLocaleString("en-IN")}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-4 mb-6 sm:mb-8">
                 <div className="flex justify-between"><span className="text-base font-medium text-luxury-black">Total</span><span className="text-base sm:text-lg font-medium text-luxury-black">&#8377;{total.toLocaleString("en-IN")}</span></div>
+                <p className="text-[11px] sm:text-xs text-luxury-taupe mt-1">Incl. of all taxes</p>
               </div>
               <Link href="/checkout" className="btn-luxury w-full text-center block">Proceed to Checkout</Link>
               <p className="text-[11px] sm:text-xs text-luxury-taupe text-center mt-3 sm:mt-4">Free shipping above &#8377;10,000</p>
