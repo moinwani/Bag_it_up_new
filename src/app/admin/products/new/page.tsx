@@ -4,9 +4,11 @@ import { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Upload, X, Image } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 export default function NewProductPage() {
   const router = useRouter();
+  const { session } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({
     name: "", slug: "", description: "", shortDescription: "",
@@ -33,7 +35,7 @@ export default function NewProductPage() {
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files?.length) return;
+    if (!files?.length || !session) return;
 
     setUploading(true);
     const uploadedUrls: string[] = [];
@@ -44,7 +46,11 @@ export default function NewProductPage() {
       formData.append("folder", "products");
 
       try {
-        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
         const data = await res.json();
         if (data.url) uploadedUrls.push(data.url);
       } catch (err) {
@@ -63,12 +69,13 @@ export default function NewProductPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!session) return;
     setSubmitting(true);
 
     try {
       const res = await fetch("/api/products", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({
           ...form,
           price: parseInt(form.price) || 0,

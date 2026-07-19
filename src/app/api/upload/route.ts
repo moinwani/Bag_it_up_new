@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import { r2Client, bucketName, r2PublicUrl } from "@/lib/r2";
+import { requireAdmin } from "@/lib/admin-auth";
 
 const IMAGE_CONFIG = {
   maxWidth: 1600,
@@ -42,6 +43,11 @@ function generateKey(folder: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   try {
     const formData = await request.formData();
     const file = formData.get("file") as File;

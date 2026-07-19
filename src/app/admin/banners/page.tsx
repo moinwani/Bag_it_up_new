@@ -47,7 +47,7 @@ export default function AdminBannersPage() {
     fd.append("file", file);
     fd.append("folder", "banners");
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const res = await fetch("/api/upload", { method: "POST", body: fd, headers: authHeaders });
       const data = await res.json();
       if (data.url) setForm({ ...form, image: data.url });
     } catch { alert("Upload failed"); }

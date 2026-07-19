@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 import { mapProductFromDB, mapProductToDB } from "@/lib/mapper";
+import { requireAdmin } from "@/lib/admin-auth";
 
 const demoProducts = [
   { id: "1", name: "The Signature Tote", slug: "signature-tote", price: 24900, compareAtPrice: 29900, images: ["https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=600&q=80"], category: "Tote Bags", rating: 4.8, reviewCount: 156, material: "Italian Leather", featured: true, bestseller: true },
@@ -95,6 +96,11 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   }

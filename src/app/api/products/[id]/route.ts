@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 import { mapProductFromDB, mapProductToDB } from "@/lib/mapper";
+import { requireAdmin } from "@/lib/admin-auth";
 
 const demoProducts = [
   { id: "1", name: "The Signature Tote", slug: "signature-tote", price: 24900, compareAtPrice: 29900, description: "A masterpiece of Italian craftsmanship, the Signature Tote embodies effortless elegance. Crafted from the finest full-grain leather, each bag is meticulously hand-stitched by master artisans in Florence. The spacious interior is lined with sumptuous suede, while the signature gold-toned hardware adds a touch of refined luxury.", images: ["https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800&q=80", "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=80", "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&q=80", "https://images.unsplash.com/photo-1566150905458-1bf1fc113f0d?w=800&q=80"], category: "Tote Bags", material: "Full-grain Italian Leather", dimensions: "35cm x 28cm x 15cm", weight: "0.8 kg", color: "Noir", colors: ["Noir", "Cognac", "Ivory"], stock: 10, rating: 4.8, reviewCount: 156 },
@@ -48,6 +49,11 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   if (!isSupabaseConfigured()) return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   const supabase = getSupabaseAdmin();
   const { id: recordId } = await params;
@@ -58,9 +64,14 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   if (!isSupabaseConfigured()) return NextResponse.json({ error: "Supabase not configured" }, { status: 500 });
   const supabase = getSupabaseAdmin();
   const { id: recordId } = await params;
