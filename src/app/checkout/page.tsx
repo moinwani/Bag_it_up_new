@@ -11,7 +11,8 @@ export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore();
   const { session } = useAuth();
   const [step, setStep] = useState(1);
-  const [formData, setFormData] = useState({ firstName: "", lastName: "", email: "", phone: "", street: "", city: "", state: "", zipCode: "", country: "India" });
+  const [formData, setFormData] = useState({ firstName: "", lastName: "", email: "", phone: "", street: "", landmark: "", city: "", state: "", zipCode: "", country: "India" });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
@@ -37,28 +38,59 @@ export default function CheckoutPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    if (errors[e.target.name]) {
+      const next = { ...errors };
+      delete next[e.target.name];
+      setErrors(next);
+    }
   };
 
+  // Owner calls this number to coordinate delivery — validate hard.
+  const normalizePhone = (raw: string) => raw.replace(/[\s()-]/g, "").replace(/^(\+91|91|0)(?=[6-9]\d{9}$)/, "");
+
+  const validateForm = () => {
+    const e: Record<string, string> = {};
+    if (!formData.firstName.trim()) e.firstName = "Please enter your first name";
+    if (!formData.lastName.trim()) e.lastName = "Please enter your last name";
+    if (!formData.email.trim()) e.email = "Please enter your email";
+    else if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) e.email = "That email doesn't look right";
+    const phone = normalizePhone(formData.phone);
+    if (!phone) e.phone = "Please enter your phone number — we call to confirm delivery";
+    else if (!/^[6-9]\d{9}$/.test(phone)) e.phone = "Please enter a valid 10-digit mobile number";
+    if (!formData.street.trim()) e.street = "Please enter your address";
+    if (!formData.landmark.trim()) e.landmark = "A nearby landmark helps us find your door";
+    if (!formData.city.trim()) e.city = "Please enter your city";
+    if (!formData.state.trim()) e.state = "Please enter your state";
+    const pin = formData.zipCode.trim();
+    if (!pin) e.zipCode = "Please enter your PIN code";
+    else if (!/^\d{6}$/.test(pin)) e.zipCode = "Please enter a 6-digit PIN code";
+    else if (!pin.startsWith("190")) e.zipCode = "We currently deliver within Srinagar (PIN 190xxx). Coming to more cities soon!";
+    return e;
+  };
+
+  const handleContinueToPayment = () => {
+    const validation = validateForm();
+    setErrors(validation);
+    if (Object.keys(validation).length === 0) setStep(2);
+  };
+
+  const inputClass = (name: string) =>
+    `w-full px-3 sm:px-4 py-2.5 sm:py-3 border text-[15px] sm:text-sm outline-none ${errors[name] ? "border-red-400 focus:border-red-500" : "border-luxury-sand focus:border-luxury-gold"}`;
+
+  const fieldError = (name: string) =>
+    errors[name] ? <p className="mt-1.5 text-[12px] text-red-600">{errors[name]}</p> : null;
+
   const handlePlaceOrder = async () => {
-    const requiredFields: { name: keyof typeof formData; label: string }[] = [
-      { name: "firstName", label: "First Name" },
-      { name: "lastName", label: "Last Name" },
-      { name: "email", label: "Email" },
-      { name: "phone", label: "Phone" },
-      { name: "street", label: "Street" },
-      { name: "city", label: "City" },
-      { name: "state", label: "State" },
-      { name: "zipCode", label: "ZIP Code" },
-    ];
-    const missing = requiredFields.filter((f) => !formData[f.name].trim());
-    if (missing.length > 0) {
-      setOrderError(`Please fill in: ${missing.map((f) => f.label).join(", ")}`);
+    const validation = validateForm();
+    if (Object.keys(validation).length > 0) {
+      setErrors(validation);
       setStep(1);
       return;
     }
 
     setOrderError("");
     setPlacingOrder(true);
+    const phone = normalizePhone(formData.phone);
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -68,7 +100,7 @@ export default function CheckoutPage() {
         },
         body: JSON.stringify({
           items,
-          shipping_address: { ...formData },
+          shipping_address: { ...formData, phone },
           subtotal,
           shipping,
           tax,
@@ -95,10 +127,11 @@ export default function CheckoutPage() {
           items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
           shipping: {
             street: formData.street,
+            landmark: formData.landmark,
             city: formData.city,
             state: formData.state,
             zipCode: formData.zipCode,
-            phone: formData.phone,
+            phone,
           },
         }),
       }).catch(() => {});
@@ -143,24 +176,24 @@ export default function CheckoutPage() {
             {step === 1 && (
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-5 sm:p-8 luxury-card">
                 <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">Shipping Address</h2>
-                {orderError && <p className="mb-4 sm:mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-[13px] sm:text-sm">{orderError}</p>}
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   {[{ n: "firstName", l: "First Name" }, { n: "lastName", l: "Last Name" }].map((f) => (
-                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-luxury-sand text-[15px] sm:text-sm outline-none focus:border-luxury-gold" required /></div>
+                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
                   {[{ n: "email", l: "Email", t: "email" }, { n: "phone", l: "Phone", t: "tel" }].map((f) => (
-                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type={f.t} name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-luxury-sand text-[15px] sm:text-sm outline-none focus:border-luxury-gold" required /></div>
+                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type={f.t} name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
-                <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Street</label><input type="text" name="street" value={formData.street} onChange={handleChange} className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-luxury-sand text-[15px] sm:text-sm outline-none focus:border-luxury-gold" required /></div>
+                <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Street / House Address</label><input type="text" name="street" value={formData.street} onChange={handleChange} className={inputClass("street")} required />{fieldError("street")}</div>
+                <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Landmark</label><input type="text" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="e.g. near Eves Garden School" className={inputClass("landmark")} required />{fieldError("landmark")}</div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
-                  {[{ n: "city", l: "City" }, { n: "state", l: "State" }, { n: "zipCode", l: "ZIP Code" }, { n: "country", l: "Country" }].map((f) => (
-                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-luxury-sand text-[15px] sm:text-sm outline-none focus:border-luxury-gold" required /></div>
+                  {[{ n: "city", l: "City" }, { n: "state", l: "State" }, { n: "zipCode", l: "PIN Code" }, { n: "country", l: "Country" }].map((f) => (
+                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} inputMode={f.n === "zipCode" ? "numeric" : undefined} maxLength={f.n === "zipCode" ? 6 : undefined} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
-                <button onClick={() => setStep(2)} className="btn-luxury mt-6 sm:mt-8">Continue to Payment</button>
+                <button onClick={handleContinueToPayment} className="btn-luxury mt-6 sm:mt-8">Continue to Payment</button>
               </motion.div>
             )}
 

@@ -11,7 +11,7 @@ interface OrderData {
   total: number;
   items: { name: string; quantity: number; price: number }[];
   shipping: {
-    street: string; city: string; state: string; zipCode: string; phone: string;
+    street: string; landmark?: string; city: string; state: string; zipCode: string; phone: string;
   };
 }
 
@@ -56,6 +56,7 @@ export async function sendOrderConfirmation(data: OrderData) {
             <p style="font-size:14px;color:#0a0a0a;margin:0;line-height:1.6">
               ${data.customerName}<br/>
               ${data.shipping.street}<br/>
+              ${data.shipping.landmark ? `Landmark: ${data.shipping.landmark}<br/>` : ""}
               ${data.shipping.city}, ${data.shipping.state} ${data.shipping.zipCode}<br/>
               ${data.shipping.phone}
             </p>
@@ -103,6 +104,7 @@ async function sendAdminNotification(data: OrderData) {
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 8px">Shipping Address</p>
             <p style="font-size:13px;color:white;margin:0;line-height:1.6">
               ${data.shipping.street}<br/>
+              ${data.shipping.landmark ? `Landmark: ${data.shipping.landmark}<br/>` : ""}
               ${data.shipping.city}, ${data.shipping.state} ${data.shipping.zipCode}
             </p>
           </div>
