@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Package, ShoppingBag, Users, TrendingUp, DollarSign, ArrowUp } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 interface Stats {
   totalProducts: number;
@@ -21,12 +22,16 @@ interface Order {
 }
 
 export default function AdminDashboard() {
+  const { session } = useAuth();
   const [stats, setStats] = useState<Stats>({ totalProducts: 0, totalOrders: 0, totalCustomers: 0, totalRevenue: 0 });
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/admin/stats")
+    if (!session) return;
+    fetch("/api/admin/stats", {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
       .then((r) => r.json())
       .then((data) => {
         setStats(data.stats);
@@ -34,7 +39,7 @@ export default function AdminDashboard() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [session]);
 
   const statCards = [
     { label: "Total Revenue", value: `₹${stats.totalRevenue.toLocaleString("en-IN")}`, change: "+12.5%", icon: DollarSign },

@@ -3,20 +3,25 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { TrendingUp, DollarSign, ShoppingBag, Package } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 export default function AdminAnalyticsPage() {
+  const { session } = useAuth();
   const [stats, setStats] = useState<any>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/admin/stats")
+    if (!session) return;
+    fetch("/api/admin/stats", {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
       .then((r) => r.json())
       .then((data) => {
         setStats(data.stats || {});
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [session]);
 
   if (loading) {
     return <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" /></div>;
