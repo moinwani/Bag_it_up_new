@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 interface Order {
   id: string;
@@ -23,28 +24,33 @@ const statusColors: Record<string, string> = {
 };
 
 export default function AdminOrdersPage() {
+  const { session } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/admin/orders?limit=100")
+    if (!session) return;
+    fetch("/api/admin/orders?limit=100", {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
       .then((r) => r.json())
       .then((data) => {
         setOrders(data.orders || []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [session]);
 
   const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+    if (!session) return;
     const prev = orders.find((o) => o.id === orderId)?.status;
     setOrders(orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)));
     try {
       const res = await fetch("/api/admin/orders", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ orderId, status: newStatus }),
       });
       if (!res.ok) throw new Error("Failed");

@@ -5,14 +5,18 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, CreditCard, Shield, Lock, Check } from "lucide-react";
 import { useCartStore } from "@/lib/store";
+import { useAuth } from "@/lib/auth-context";
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore();
+  const { session } = useAuth();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({ firstName: "", lastName: "", email: "", phone: "", street: "", city: "", state: "", zipCode: "", country: "India" });
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [orderError, setOrderError] = useState("");
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
 
   const subtotal = totalPrice();
@@ -36,28 +40,73 @@ export default function CheckoutPage() {
   };
 
   const handlePlaceOrder = async () => {
-    const orderNum = "BIU-" + Date.now().toString(36).toUpperCase();
-    setOrderNumber(orderNum);
-    setOrderPlaced(true);
-    clearCart();
-              fetch("/api/email/order-confirmation", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  customerName: `${formData.firstName} ${formData.lastName}`,
-                  customerEmail: formData.email,
-                  orderNumber: orderNum,
-                  total,
-                  items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
-                  shipping: {
-                    street: formData.street,
-                    city: formData.city,
-                    state: formData.state,
-                    zipCode: formData.zipCode,
-                    phone: formData.phone,
-                  },
-                }),
-              }).catch(() => {});
+    const requiredFields: { name: keyof typeof formData; label: string }[] = [
+      { name: "firstName", label: "First Name" },
+      { name: "lastName", label: "Last Name" },
+      { name: "email", label: "Email" },
+      { name: "phone", label: "Phone" },
+      { name: "street", label: "Street" },
+      { name: "city", label: "City" },
+      { name: "state", label: "State" },
+      { name: "zipCode", label: "ZIP Code" },
+    ];
+    const missing = requiredFields.filter((f) => !formData[f.name].trim());
+    if (missing.length > 0) {
+      setOrderError(`Please fill in: ${missing.map((f) => f.label).join(", ")}`);
+      setStep(1);
+      return;
+    }
+
+    setOrderError("");
+    setPlacingOrder(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({
+          items,
+          shipping_address: { ...formData },
+          subtotal,
+          shipping,
+          tax,
+          total,
+          payment_method: paymentMethod,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.order?.order_number) {
+        throw new Error(data.error || "Something went wrong while placing your order.");
+      }
+
+      setOrderNumber(data.order.order_number);
+      setOrderPlaced(true);
+      clearCart();
+      fetch("/api/email/order-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: `${formData.firstName} ${formData.lastName}`,
+          customerEmail: formData.email,
+          orderNumber: data.order.order_number,
+          total,
+          items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+          shipping: {
+            street: formData.street,
+            city: formData.city,
+            state: formData.state,
+            zipCode: formData.zipCode,
+            phone: formData.phone,
+          },
+        }),
+      }).catch(() => {});
+    } catch (err) {
+      setOrderError(err instanceof Error ? err.message : "Could not place your order. Please try again.");
+    } finally {
+      setPlacingOrder(false);
+    }
   };
 
   if (orderPlaced) {
@@ -94,6 +143,7 @@ export default function CheckoutPage() {
             {step === 1 && (
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-5 sm:p-8 luxury-card">
                 <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">Shipping Address</h2>
+                {orderError && <p className="mb-4 sm:mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-[13px] sm:text-sm">{orderError}</p>}
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   {[{ n: "firstName", l: "First Name" }, { n: "lastName", l: "Last Name" }].map((f) => (
                     <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-luxury-sand text-[15px] sm:text-sm outline-none focus:border-luxury-gold" required /></div>
@@ -142,9 +192,10 @@ export default function CheckoutPage() {
                     </div>
                   ))}
                 </div>
+                {orderError && <p className="mt-6 sm:mt-8 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-[13px] sm:text-sm">{orderError}</p>}
                 <div className="flex gap-3 sm:gap-4 mt-6 sm:mt-8">
-                  <button onClick={() => setStep(2)} className="btn-luxury-outline sm:w-auto">Back</button>
-                  <button onClick={handlePlaceOrder} className="btn-luxury bg-luxury-gold text-luxury-black active:bg-luxury-gold-dark sm:w-auto">Place Order — &#8377;{total.toLocaleString("en-IN")}</button>
+                  <button onClick={() => setStep(2)} disabled={placingOrder} className="btn-luxury-outline sm:w-auto disabled:opacity-50">Back</button>
+                  <button onClick={handlePlaceOrder} disabled={placingOrder} className="btn-luxury bg-luxury-gold text-luxury-black active:bg-luxury-gold-dark sm:w-auto disabled:opacity-50">{placingOrder ? "Placing Order…" : <>Place Order — &#8377;{total.toLocaleString("en-IN")}</>}</button>
                 </div>
               </motion.div>
             )}
