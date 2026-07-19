@@ -2,29 +2,35 @@
 
 import { useEffect, useState } from "react";
 import { Search, Shield, ShieldOff } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 interface Customer {
   id: string; name: string; email: string; created_at: string; role: string;
 }
 
 export default function AdminCustomersPage() {
+  const { session } = useAuth();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
   useEffect(() => {
-    fetch("/api/admin/customers")
+    if (!session) return;
+    fetch("/api/admin/customers", {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
       .then((r) => r.json())
       .then((data) => { setCustomers(data.customers || []); setLoading(false); })
       .catch(() => setLoading(false));
-  }, []);
+  }, [session]);
 
   const toggleRole = async (userId: string, currentRole: string) => {
+    if (!session) return;
     const newRole = currentRole === "admin" ? "user" : "admin";
     try {
       await fetch("/api/admin/customers", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ userId, role: newRole }),
       });
       setCustomers(customers.map((c) => (c.id === userId ? { ...c, role: newRole } : c)));

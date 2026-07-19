@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { requireAdmin } from "@/lib/admin-auth";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
@@ -17,6 +23,11 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   try {
     const supabase = getSupabaseAdmin();
     const body = await request.json();
@@ -29,6 +40,11 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   try {
     const supabase = getSupabaseAdmin();
     const { id, ...updates } = await request.json();
@@ -41,6 +57,11 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
   try {
     const supabase = getSupabaseAdmin();
     const { searchParams } = new URL(request.url);

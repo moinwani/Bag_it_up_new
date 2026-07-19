@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, Upload, X } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 interface Banner {
   id: string;
@@ -17,6 +18,7 @@ interface Banner {
 const emptyBanner = { title: "", subtitle: "", image: "", link: "", position: "hero", is_active: true, sort_order: 0 };
 
 export default function AdminBannersPage() {
+  const { session } = useAuth();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Banner | null>(null);
@@ -25,14 +27,17 @@ export default function AdminBannersPage() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const authHeaders: Record<string, string> = session ? { Authorization: `Bearer ${session.access_token}` } : {};
+
   const fetchBanners = () => {
-    fetch("/api/admin/banners")
+    if (!session) return;
+    fetch("/api/admin/banners", { headers: authHeaders })
       .then((r) => r.json())
       .then((d) => { setBanners(d.banners || []); setLoading(false); })
       .catch(() => setLoading(false));
   };
 
-  useEffect(() => { fetchBanners(); }, []);
+  useEffect(() => { fetchBanners(); }, [session]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -56,14 +61,14 @@ export default function AdminBannersPage() {
       if (editing) {
         const res = await fetch("/api/admin/banners", {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify({ id: editing.id, ...form }),
         });
         if (!res.ok) throw new Error("Failed");
       } else {
         const res = await fetch("/api/admin/banners", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...authHeaders },
           body: JSON.stringify(form),
         });
         if (!res.ok) throw new Error("Failed");
@@ -79,7 +84,7 @@ export default function AdminBannersPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this banner?")) return;
     try {
-      await fetch(`/api/admin/banners?id=${id}`, { method: "DELETE" });
+      await fetch(`/api/admin/banners?id=${id}`, { method: "DELETE", headers: authHeaders });
       fetchBanners();
     } catch { alert("Failed to delete"); }
   };
@@ -88,7 +93,7 @@ export default function AdminBannersPage() {
     try {
       await fetch("/api/admin/banners", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ id: banner.id, is_active: !banner.is_active }),
       });
       fetchBanners();

@@ -1,16 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
-
-// Reads/writes use the service-role client (guest orders have no user_id, so RLS
-// user policies can't see them), which means every caller must be a verified admin.
-async function requireAdmin(request: NextRequest) {
-  const token = request.headers.get("authorization")?.replace("Bearer ", "");
-  if (!token) return null;
-  const supabase = getSupabaseForRequest();
-  const { data: { user }, error } = await supabase.auth.getUser(token);
-  if (error || !user || user.user_metadata?.role !== "admin") return null;
-  return user;
-}
+import { getSupabaseAdmin } from "@/lib/supabase";
+import { requireAdmin } from "@/lib/admin-auth";
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdmin(request);

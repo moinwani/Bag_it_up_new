@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Plus, Search, Edit, Trash2 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 interface Product {
   _id: string;
@@ -18,19 +19,23 @@ interface Product {
 }
 
 export default function AdminProductsPage() {
+  const { session } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/admin/products?limit=100")
+    if (!session) return;
+    fetch("/api/admin/products?limit=100", {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
       .then((r) => r.json())
       .then((data) => {
         setProducts(data.products || []);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [session]);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this product?")) return;
