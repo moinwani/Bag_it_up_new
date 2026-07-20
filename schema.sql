@@ -108,17 +108,20 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE wishlists ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies: Anyone can read active products
+-- NOTE: admin policies check the JWT claim, NOT a subquery on auth.users —
+-- anon/authenticated roles cannot SELECT auth.users, so such policies fail
+-- with 'permission denied' and break public reads entirely.
 CREATE POLICY "Public read products" ON products FOR SELECT USING (is_active = true);
-CREATE POLICY "Admin all products" ON products FOR ALL USING (auth.uid() IN (SELECT id FROM auth.users WHERE raw_user_meta_data->>'role' = 'admin'));
+CREATE POLICY "Admin all products" ON products FOR ALL USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
 
 -- Categories
 CREATE POLICY "Public read categories" ON categories FOR SELECT USING (is_active = true);
-CREATE POLICY "Admin all categories" ON categories FOR ALL USING (auth.uid() IN (SELECT id FROM auth.users WHERE raw_user_meta_data->>'role' = 'admin'));
+CREATE POLICY "Admin all categories" ON categories FOR ALL USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
 
 -- Orders: Users read own, admin all
 CREATE POLICY "Users own orders" ON orders FOR SELECT USING (auth.uid() = user_id);
 CREATE POLICY "Users insert orders" ON orders FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Admin all orders" ON orders FOR ALL USING (auth.uid() IN (SELECT id FROM auth.users WHERE raw_user_meta_data->>'role' = 'admin'));
+CREATE POLICY "Admin all orders" ON orders FOR ALL USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');
 
 -- Wishlist
 CREATE POLICY "Users own wishlist" ON wishlists FOR SELECT USING (auth.uid() = user_id);
