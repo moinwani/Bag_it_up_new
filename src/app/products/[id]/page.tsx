@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin } from "lucide-react";
 import { useCartStore, useWishlistStore } from "@/lib/store";
+import { trackViewItem } from "@/lib/analytics";
 
 interface Product {
   _id: string; id: string; name: string; price: number; compareAtPrice?: number;
@@ -35,6 +36,7 @@ export default function ProductDetailPage() {
         const p: Product | null = d.product || null;
         setProduct(p);
         setSelectedColor(p?.color || p?.colors?.[0]);
+        if (p) trackViewItem({ item_id: p._id || p.id, item_name: p.name, price: p.price, quantity: 1 });
         setLoading(false);
       })
       .catch(() => setLoading(false));

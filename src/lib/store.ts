@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { trackAddToCart } from "@/lib/analytics";
 
 export interface CartItem {
   productId: string;
@@ -32,6 +33,9 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       items: [],
       addItem: (item) => {
+        // Central add_to_cart tracking: every add path (product page, tiles,
+        // wishlist) lands here exactly once.
+        trackAddToCart({ item_id: item.productId, item_name: item.name, price: item.price, quantity: item.quantity, item_variant: item.color });
         const items = get().items;
         const existing = items.find((i) => sameVariant(i, item));
         if (existing) {

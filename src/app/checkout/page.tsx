@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowLeft, CreditCard, Shield, Lock, Check } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
 import { deliveryFeeFor } from "@/lib/delivery";
+import { trackBeginCheckout, trackPurchase, AnalyticsItem } from "@/lib/analytics";
+
+const toAnalyticsItems = (items: { productId: string; name: string; price: number; quantity: number; color?: string }[]): AnalyticsItem[] =>
+  items.map((i) => ({ item_id: i.productId, item_name: i.name, price: i.price, quantity: i.quantity, item_variant: i.color }));
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart } = useCartStore();
@@ -25,6 +29,12 @@ export default function CheckoutPage() {
   const subtotal = totalPrice();
   const shipping = deliveryMethod === "pickup" ? 0 : deliveryFeeFor(subtotal);
   const total = subtotal + shipping;
+
+  // Fire begin_checkout once per checkout visit (not on the empty-cart screen).
+  useEffect(() => {
+    const cart = useCartStore.getState().items;
+    if (cart.length > 0) trackBeginCheckout(toAnalyticsItems(cart), useCartStore.getState().totalPrice());
+  }, []);
 
   if (items.length === 0 && !orderPlaced) {
     return (
@@ -124,6 +134,7 @@ export default function CheckoutPage() {
         throw new Error(data.error || "Something went wrong while placing your order.");
       }
 
+      trackPurchase({ transactionId: data.order.order_number, value: total, shipping, items: toAnalyticsItems(items) });
       setOrderNumber(data.order.order_number);
       setOrderPlaced(true);
       clearCart();
