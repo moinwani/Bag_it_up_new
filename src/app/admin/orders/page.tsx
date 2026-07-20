@@ -104,7 +104,13 @@ export default function AdminOrdersPage() {
                   <tr key={order.id} className="border-b border-luxury-sand hover:bg-luxury-beige/20 transition-colors">
                     <td className="py-4 px-6 text-luxury-black font-medium">{order.order_number}</td>
                     <td className="py-4 px-6 text-luxury-taupe">{new Date(order.created_at).toLocaleDateString()}</td>
-                    <td className="py-4 px-6 text-luxury-taupe">{order.items?.length || 0}</td>
+                    <td className="py-4 px-6 text-luxury-taupe">
+                      {(order.items || []).map((item, idx) => (
+                        <div key={idx} className="whitespace-nowrap text-xs py-0.5">
+                          {item.quantity}× {item.name}{item.color ? <span className="text-luxury-gold font-medium"> ({item.color})</span> : null}
+                        </div>
+                      ))}
+                    </td>
                     <td className="py-4 px-6 text-right text-luxury-black font-medium">₹{order.total?.toLocaleString("en-IN")}</td>
                     <td className="py-4 px-6">
                       <select

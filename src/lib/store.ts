@@ -10,13 +10,18 @@ export interface CartItem {
   image: string;
   quantity: number;
   size?: string;
+  color?: string;
 }
+
+// Same product in two colors is two separate cart lines.
+const sameVariant = (a: CartItem, b: { productId: string; color?: string; size?: string }) =>
+  a.productId === b.productId && a.color === b.color && a.size === b.size;
 
 interface CartStore {
   items: CartItem[];
   addItem: (item: CartItem) => void;
-  removeItem: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  removeItem: (productId: string, color?: string, size?: string) => void;
+  updateQuantity: (productId: string, quantity: number, color?: string, size?: string) => void;
   clearCart: () => void;
   totalItems: () => number;
   totalPrice: () => number;
@@ -28,11 +33,11 @@ export const useCartStore = create<CartStore>()(
       items: [],
       addItem: (item) => {
         const items = get().items;
-        const existing = items.find((i) => i.productId === item.productId);
+        const existing = items.find((i) => sameVariant(i, item));
         if (existing) {
           set({
             items: items.map((i) =>
-              i.productId === item.productId
+              sameVariant(i, item)
                 ? { ...i, quantity: i.quantity + item.quantity }
                 : i
             ),
@@ -41,17 +46,17 @@ export const useCartStore = create<CartStore>()(
           set({ items: [...items, item] });
         }
       },
-      removeItem: (productId) => {
-        set({ items: get().items.filter((i) => i.productId !== productId) });
+      removeItem: (productId, color, size) => {
+        set({ items: get().items.filter((i) => !sameVariant(i, { productId, color, size })) });
       },
-      updateQuantity: (productId, quantity) => {
+      updateQuantity: (productId, quantity, color, size) => {
         if (quantity <= 0) {
-          get().removeItem(productId);
+          get().removeItem(productId, color, size);
           return;
         }
         set({
           items: get().items.map((i) =>
-            i.productId === productId ? { ...i, quantity } : i
+            sameVariant(i, { productId, color, size }) ? { ...i, quantity } : i
           ),
         });
       },

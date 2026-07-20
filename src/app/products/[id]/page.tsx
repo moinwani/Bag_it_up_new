@@ -20,6 +20,7 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
   const [quantity, setQuantity] = useState(1);
   const addItem = useCartStore((s) => s.addItem);
   const wishlistItems = useWishlistStore((s) => s.items);
@@ -29,7 +30,13 @@ export default function ProductDetailPage() {
     setLoading(true);
     fetch(`/api/products/${slug}`)
       .then((r) => r.json())
-      .then((d) => { setProduct(d.product || d); setLoading(false); })
+      .then((d) => {
+        // A 404 returns {error} — treat anything without a product as not found.
+        const p: Product | null = d.product || null;
+        setProduct(p);
+        setSelectedColor(p?.color || p?.colors?.[0]);
+        setLoading(false);
+      })
       .catch(() => setLoading(false));
   }, [slug]);
 
@@ -45,7 +52,7 @@ export default function ProductDetailPage() {
   );
 
   const handleAddToCart = () => {
-    addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity });
+    addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity, color: selectedColor });
   };
 
   return (
@@ -91,10 +98,10 @@ export default function ProductDetailPage() {
 
               {product.colors && product.colors.length > 0 && (
                 <div className="mb-5 sm:mb-6">
-                  <h3 className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-medium text-luxury-black mb-2 sm:mb-3">Color: {product.color}</h3>
+                  <h3 className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-medium text-luxury-black mb-2 sm:mb-3">Color: {selectedColor}</h3>
                   <div className="flex gap-2 sm:gap-3">
                     {product.colors.map((c) => (
-                      <button key={c} className={`px-3 sm:px-4 py-2 text-[11px] sm:text-xs border transition-colors ${product.color === c ? "border-luxury-black bg-luxury-black text-white" : "border-luxury-sand text-luxury-taupe active:border-luxury-black"}`}>{c}</button>
+                      <button key={c} onClick={() => setSelectedColor(c)} className={`px-3 sm:px-4 py-2 text-[11px] sm:text-xs border transition-colors ${selectedColor === c ? "border-luxury-black bg-luxury-black text-white" : "border-luxury-sand text-luxury-taupe active:border-luxury-black"}`}>{c}</button>
                     ))}
                   </div>
                 </div>

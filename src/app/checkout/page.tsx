@@ -126,7 +126,7 @@ export default function CheckoutPage() {
           subtotal,
           deliveryFee: shipping,
           total,
-          items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+          items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, color: i.color })),
           shipping: {
             street: formData.street,
             landmark: formData.landmark,
@@ -221,9 +221,9 @@ export default function CheckoutPage() {
                 <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">Review Order</h2>
                 <div className="space-y-3 sm:space-y-4">
                   {items.map((item) => (
-                    <div key={item.productId} className="flex gap-3 sm:gap-4 py-2.5 sm:py-3 border-b border-luxury-sand">
+                    <div key={`${item.productId}-${item.color ?? ""}`} className="flex gap-3 sm:gap-4 py-2.5 sm:py-3 border-b border-luxury-sand">
                       <img src={item.image} alt={item.name} className="w-14 h-16 sm:w-16 sm:h-20 object-cover" />
-                      <div className="flex-1"><p className="text-[13px] sm:text-sm font-medium text-luxury-black">{item.name}</p><p className="text-[11px] sm:text-xs text-luxury-taupe">Qty: {item.quantity}</p><p className="text-[13px] sm:text-sm text-luxury-black mt-1">&#8377;{(item.price * item.quantity).toLocaleString("en-IN")}</p></div>
+                      <div className="flex-1"><p className="text-[13px] sm:text-sm font-medium text-luxury-black">{item.name}</p><p className="text-[11px] sm:text-xs text-luxury-taupe">{item.color ? `Color: ${item.color} · ` : ""}Qty: {item.quantity}</p><p className="text-[13px] sm:text-sm text-luxury-black mt-1">&#8377;{(item.price * item.quantity).toLocaleString("en-IN")}</p></div>
                     </div>
                   ))}
                 </div>
@@ -241,7 +241,7 @@ export default function CheckoutPage() {
               <h3 className="font-serif text-lg sm:text-xl text-luxury-black mb-4 sm:mb-6">Order Summary</h3>
               <div className="space-y-3 sm:space-y-4 pb-4 sm:pb-6 border-b border-luxury-sand">
                 {items.map((item) => (
-                  <div key={item.productId} className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe truncate max-w-[140px] sm:max-w-[180px]">{item.name} x{item.quantity}</span><span className="text-luxury-black">&#8377;{(item.price * item.quantity).toLocaleString("en-IN")}</span></div>
+                  <div key={`${item.productId}-${item.color ?? ""}`} className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe truncate max-w-[140px] sm:max-w-[180px]">{item.name}{item.color ? ` (${item.color})` : ""} x{item.quantity}</span><span className="text-luxury-black">&#8377;{(item.price * item.quantity).toLocaleString("en-IN")}</span></div>
                 ))}
               </div>
               <div className="space-y-2.5 sm:space-y-3 pt-4 sm:pt-6">

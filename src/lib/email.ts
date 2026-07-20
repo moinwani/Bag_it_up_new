@@ -11,7 +11,7 @@ interface OrderData {
   subtotal?: number;
   deliveryFee?: number;
   total: number;
-  items: { name: string; quantity: number; price: number }[];
+  items: { name: string; quantity: number; price: number; color?: string }[];
   shipping: {
     street: string; landmark?: string; city: string; state: string; zipCode: string; phone: string;
   };
@@ -44,7 +44,7 @@ export async function sendOrderConfirmation(data: OrderData) {
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 12px">Your Order</p>
             ${data.items.map((i) => `
               <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f5f0eb">
-                <span style="font-size:14px;color:#0a0a0a">${i.name} × ${i.quantity}</span>
+                <span style="font-size:14px;color:#0a0a0a">${i.name}${i.color ? ` (${i.color})` : ""} × ${i.quantity}</span>
                 <span style="font-size:14px;color:#0a0a0a">₹${(i.price * i.quantity).toLocaleString("en-IN")}</span>
               </div>
             `).join("")}
@@ -121,7 +121,7 @@ async function sendAdminNotification(data: OrderData) {
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 8px">Items</p>
             ${data.items.map((i) => `
               <div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px">
-                <span style="color:white">${i.name} × ${i.quantity}</span>
+                <span style="color:white">${i.name}${i.color ? ` (${i.color})` : ""} × ${i.quantity}</span>
                 <span style="color:#8b7d6b">₹${(i.price * i.quantity).toLocaleString("en-IN")}</span>
               </div>
             `).join("")}

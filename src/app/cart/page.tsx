@@ -38,7 +38,7 @@ export default function CartPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-12">
           <div className="lg:col-span-2 space-y-4 sm:space-y-6">
             {items.map((item, i) => (
-              <motion.div key={item.productId} initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }} className="flex gap-4 p-4 sm:p-6 bg-white luxury-card">
+              <motion.div key={`${item.productId}-${item.color ?? ""}-${item.size ?? ""}`} initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }} className="flex gap-4 p-4 sm:p-6 bg-white luxury-card">
                 <Link href={`/products/${item.productId}`} className="w-20 h-24 sm:w-28 sm:h-32 flex-shrink-0 overflow-hidden">
                   <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
                 </Link>
@@ -46,16 +46,16 @@ export default function CartPage() {
                   <div>
                     <div className="flex justify-between gap-2">
                       <Link href={`/products/${item.productId}`} className="font-serif text-[15px] sm:text-lg text-luxury-black active:text-luxury-gold transition-colors leading-[1.2]">{item.name}</Link>
-                      <button onClick={() => removeItem(item.productId)} className="p-1 text-luxury-taupe active:text-red-500 transition-colors shrink-0"><X size={15} /></button>
+                      <button onClick={() => removeItem(item.productId, item.color, item.size)} className="p-1 text-luxury-taupe active:text-red-500 transition-colors shrink-0"><X size={15} /></button>
                     </div>
-                    {item.size && <p className="text-[11px] text-luxury-taupe mt-0.5">Size: {item.size}</p>}
+                    {(item.color || item.size) && <p className="text-[11px] text-luxury-taupe mt-0.5">{[item.color && `Color: ${item.color}`, item.size && `Size: ${item.size}`].filter(Boolean).join(" · ")}</p>}
                     <p className="text-[13px] sm:text-sm font-medium text-luxury-black mt-1.5">&#8377;{item.price.toLocaleString("en-IN")}</p>
                   </div>
                   <div className="flex items-center justify-between mt-3">
                     <div className="flex items-center border border-luxury-sand">
-                      <button onClick={() => updateQuantity(item.productId, item.quantity - 1)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Minus size={11} /></button>
+                      <button onClick={() => updateQuantity(item.productId, item.quantity - 1, item.color, item.size)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Minus size={11} /></button>
                       <span className="px-3 py-1.5 text-[13px] border-x border-luxury-sand min-w-[36px] text-center">{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.productId, item.quantity + 1)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Plus size={11} /></button>
+                      <button onClick={() => updateQuantity(item.productId, item.quantity + 1, item.color, item.size)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Plus size={11} /></button>
                     </div>
                     <p className="text-[13px] sm:text-sm font-medium">&#8377;{(item.price * item.quantity).toLocaleString("en-IN")}</p>
                   </div>
