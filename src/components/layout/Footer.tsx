@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Camera, MessageCircle, AtSign, Play, Send } from "lucide-react";
+import { Camera, MessageCircle, AtSign, Play } from "lucide-react";
 
 const footerLinks = {
   Shop: [
@@ -36,14 +34,6 @@ const socialLinks = [
 ];
 
 export function Footer() {
-  const [email, setEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (email) { setSubscribed(true); setEmail(""); setTimeout(() => setSubscribed(false), 3000); }
-  };
-
   return (
     <footer className="bg-luxury-black text-white">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 py-14 sm:py-20">
@@ -79,24 +69,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 sm:mt-16 pt-10 sm:pt-12 border-t border-white/8">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 sm:gap-8">
-            <div className="w-full lg:max-w-md">
-              <h3 className="text-[10px] sm:text-xs tracking-[0.2em] uppercase font-medium text-white/70 mb-3 sm:mb-4">Newsletter</h3>
-              <form onSubmit={handleSubscribe} className="flex gap-0">
-                <input
-                  type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Your email address"
-                  className="flex-1 bg-transparent border-b border-white/15 px-0 py-2.5 sm:py-3 text-[15px] sm:text-sm text-white placeholder:text-white/25 outline-none focus:border-luxury-gold transition-colors"
-                  required
-                />
-                <button type="submit" className="border-b border-white/15 px-3 sm:px-4 py-2.5 sm:py-3 text-luxury-gold active:text-white transition-colors" aria-label="Subscribe">
-                  <Send size={14} />
-                </button>
-              </form>
-              {subscribed && <p className="text-xs text-luxury-gold mt-2">Thank you for subscribing.</p>}
-            </div>
-            <p className="text-[11px] sm:text-xs text-white/25">&copy; {new Date().getFullYear()} Bag It Up. All rights reserved.</p>
-          </div>
+          <p className="text-[11px] sm:text-xs text-white/25">&copy; {new Date().getFullYear()} Bag It Up. All rights reserved.</p>
         </div>
       </div>
     </footer>

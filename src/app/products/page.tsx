@@ -18,7 +18,6 @@ const sortOptions = [
   { label: "Newest", value: "newest" },
   { label: "Price: Low to High", value: "price-asc" },
   { label: "Price: High to Low", value: "price-desc" },
-  { label: "Best Selling", value: "bestselling" },
 ];
 
 function ProductsContent() {
@@ -49,7 +48,6 @@ function ProductsContent() {
     result = result.filter((p) => p.price >= priceRange[0] && p.price <= priceRange[1]);
     if (sortBy === "price-asc") result.sort((a, b) => a.price - b.price);
     if (sortBy === "price-desc") result.sort((a, b) => b.price - a.price);
-    if (sortBy === "bestselling") result.sort((a, b) => b.reviewCount - a.reviewCount);
     setFiltered(result);
   }, [selectedCategory, sortBy, searchQuery, priceRange, products]);
 

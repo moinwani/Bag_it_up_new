@@ -10,13 +10,13 @@ interface Banner {
 }
 
 const defaultHero = {
-  title: "The Art of",
-  titleGold: "Carrying",
-  subtitle: "Discover our exquisite collection of handcrafted luxury bags. Each piece tells a story of elegance and timeless sophistication.",
+  title: "Srinagar's Own",
+  titleGold: "Bag Store",
+  subtitle: "Quality bags and purses, honest prices, delivered to your door in Srinagar. Pay only when your bag is in your hands — cash or UPI.",
   image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1920&q=80",
   link: "/products",
-  link2: "/products?category=Luxury%20Collection",
-  label: "New Collection 2024",
+  link2: "/products?sort=newest",
+  label: "Lalbazar, Srinagar",
 };
 
 export function HeroSection() {
@@ -94,7 +94,7 @@ export function HeroSection() {
             href={link2}
             className="btn-luxury-outline border-white/30 text-white active:bg-white active:text-luxury-black sm:w-auto inline-flex items-center justify-center gap-2"
           >
-            Luxury Edit
+            New Arrivals
           </Link>
         </motion.div>
       </div>

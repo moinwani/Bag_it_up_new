@@ -4,24 +4,22 @@ import { CategoryShowcase } from "@/components/home/CategoryShowcase";
 import { BestsellersSection } from "@/components/home/BestsellersSection";
 import { NewArrivals } from "@/components/home/NewArrivals";
 import { PromoBanner } from "@/components/home/PromoBanner";
-import { Testimonials } from "@/components/home/Testimonials";
-import { InstagramShowcase } from "@/components/home/InstagramShowcase";
-import { Newsletter } from "@/components/home/Newsletter";
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Store",
   name: "Bag It Up",
-  description: "Luxury fashion bags and designer handbags crafted with premium materials.",
+  description: "Quality women's bags and purses in Srinagar. Pay on delivery, cash or UPI.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://bagitup.com",
-  image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1200&q=80",
-  priceRange: "₹₹₹",
-  telephone: "+919876543210",
+  priceRange: "₹500 - ₹4000",
+  telephone: "+917780862658",
   address: {
     "@type": "PostalAddress",
+    streetAddress: "Lalbazar, near Eves Garden School",
+    addressLocality: "Srinagar",
+    addressRegion: "Jammu and Kashmir",
     addressCountry: "IN",
   },
-  sameAs: ["https://instagram.com"],
 };
 
 export default function HomePage() {
@@ -34,9 +32,6 @@ export default function HomePage() {
       <PromoBanner />
       <BestsellersSection />
       <NewArrivals />
-      <Testimonials />
-      <InstagramShowcase />
-      <Newsletter />
     </>
   );
 }
