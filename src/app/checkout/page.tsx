@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { ArrowLeft, CreditCard, Shield, Lock, Check } from "lucide-react";
+import { ArrowLeft, Lock, Check } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
 import { deliveryFeeFor } from "@/lib/delivery";
@@ -19,7 +19,7 @@ export default function CheckoutPage() {
   const [formData, setFormData] = useState({ firstName: "", lastName: "", email: "", phone: "", street: "", landmark: "", city: "", state: "", zipCode: "", country: "India" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [deliveryMethod, setDeliveryMethod] = useState<"delivery" | "pickup">("delivery");
-  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [paymentMethod, setPaymentMethod] = useState("cod");
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
@@ -228,11 +228,20 @@ export default function CheckoutPage() {
 
             {step === 2 && (
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-5 sm:p-8 luxury-card">
-                <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">Payment Method</h2>
+                <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">Payment</h2>
                 <div className="space-y-3 sm:space-y-4">
-                  {[{ v: "card", l: "Credit / Debit Card", i: CreditCard }, { v: "upi", l: "UPI", i: Shield }, { v: "cod", l: "Cash on Delivery", i: Lock }].map((m) => (
-                    <label key={m.v} className={`flex items-center gap-3 sm:gap-4 p-4 sm:p-5 border cursor-pointer transition-all ${paymentMethod === m.v ? "border-luxury-gold bg-luxury-beige/50" : "border-luxury-sand active:border-luxury-black"}`}>
-                      <input type="radio" name="payment" value={m.v} checked={paymentMethod === m.v} onChange={(e) => setPaymentMethod(e.target.value)} className="accent-luxury-gold" /><m.i size={18} className="text-luxury-taupe" strokeWidth={1.5} /><span className="text-[14px] sm:text-sm text-luxury-black">{m.l}</span>
+                  {/* Online payments (card/upi) are hidden until Razorpay actually
+                      charges — offering them while they collect nothing is
+                      dishonest. Re-add { v: "upi" } / { v: "card" } here once
+                      /api/payment is wired. */}
+                  {[{ v: "cod", l: deliveryMethod === "pickup" ? "Pay at Our Shop" : "Pay at Your Door", d: deliveryMethod === "pickup" ? "Pay when you collect your order — cash or UPI." : "No advance payment. Pay when you receive your bag — cash or UPI.", i: Lock }].map((m) => (
+                    <label key={m.v} className={`flex items-start gap-3 sm:gap-4 p-4 sm:p-5 border cursor-pointer transition-all ${paymentMethod === m.v ? "border-luxury-gold bg-luxury-beige/50" : "border-luxury-sand active:border-luxury-black"}`}>
+                      <input type="radio" name="payment" value={m.v} checked={paymentMethod === m.v} onChange={(e) => setPaymentMethod(e.target.value)} className="accent-luxury-gold mt-1" />
+                      <m.i size={18} className="text-luxury-taupe mt-0.5" strokeWidth={1.5} />
+                      <span>
+                        <span className="block text-[14px] sm:text-sm text-luxury-black font-medium">{m.l}</span>
+                        <span className="block text-[12px] sm:text-xs text-luxury-taupe mt-1">{m.d}</span>
+                      </span>
                     </label>
                   ))}
                 </div>

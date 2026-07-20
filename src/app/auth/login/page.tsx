@@ -19,7 +19,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    const { error: authError } = await supabase.auth.signInWithPassword({
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
       email: form.email,
       password: form.password,
     });
@@ -31,7 +31,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/admin");
+    router.push(data.user?.user_metadata?.role === "admin" ? "/admin" : "/account");
   };
 
   return (
@@ -49,7 +49,7 @@ export default function LoginPage() {
             </h1>
           </Link>
           <h2 className="font-serif text-3xl text-luxury-black mb-3">Welcome Back</h2>
-          <p className="text-luxury-taupe text-sm">Sign in to manage your store</p>
+          <p className="text-luxury-taupe text-sm">Sign in to your account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white p-8 luxury-card space-y-5">
