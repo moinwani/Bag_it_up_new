@@ -55,7 +55,7 @@ export default function CartPage() {
                     <div className="flex items-center border border-luxury-sand">
                       <button onClick={() => updateQuantity(item.productId, item.quantity - 1, item.color, item.size)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Minus size={11} /></button>
                       <span className="px-3 py-1.5 text-[13px] border-x border-luxury-sand min-w-[36px] text-center">{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.productId, item.quantity + 1, item.color, item.size)} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors"><Plus size={11} /></button>
+                      <button onClick={() => updateQuantity(item.productId, item.quantity + 1, item.color, item.size)} disabled={item.stock != null && item.quantity >= item.stock} className="px-2.5 py-1.5 active:bg-luxury-beige transition-colors disabled:opacity-30"><Plus size={11} /></button>
                     </div>
                     <p className="text-[13px] sm:text-sm font-medium">&#8377;{(item.price * item.quantity).toLocaleString("en-IN")}</p>
                   </div>

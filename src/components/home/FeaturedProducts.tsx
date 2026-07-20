@@ -9,6 +9,7 @@ import { useCartStore, useWishlistStore } from "@/lib/store";
 interface Product {
   _id: string; id: string; name: string; price: number; compareAtPrice?: number;
   images: string[]; category: string; slug: string; featured: boolean;
+  stock?: number;
 }
 
 export function FeaturedProducts() {
@@ -70,7 +71,7 @@ export function FeaturedProducts() {
                     <Heart size={15} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#c9a96e" : "none"} className={wishlistItems.includes(product._id || product.id) ? "text-luxury-gold" : ""} />
                   </button>
                   <button
-                    onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1 })}
+                    onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1, stock: product.stock })}
                     className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"
                     aria-label="Add to cart"
                   >

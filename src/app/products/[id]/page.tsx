@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin } from "lucide-react";
+import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle } from "lucide-react";
 import { useCartStore, useWishlistStore } from "@/lib/store";
-import { trackViewItem } from "@/lib/analytics";
+import { trackViewItem, trackWhatsAppOrderClick } from "@/lib/analytics";
 
 interface Product {
   _id: string; id: string; name: string; price: number; compareAtPrice?: number;
@@ -53,8 +53,11 @@ export default function ProductDetailPage() {
     </div>
   );
 
+  const outOfStock = product.stock <= 0;
+
   const handleAddToCart = () => {
-    addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity, color: selectedColor });
+    if (outOfStock) return;
+    addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity, color: selectedColor, stock: product.stock });
   };
 
   return (
@@ -114,7 +117,19 @@ export default function ProductDetailPage() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-8 sm:mb-10">
-                <button onClick={handleAddToCart} className="btn-luxury flex items-center justify-center gap-2 sm:w-auto"><ShoppingBag size={15} /> Add to Cart</button>
+                {outOfStock ? (
+                  <a
+                    href={`https://wa.me/917780862658?text=${encodeURIComponent(`Hi! Is "${product.name}" available? I'd like to order it.`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackWhatsAppOrderClick(product.name)}
+                    className="btn-luxury bg-[#25D366] text-white flex items-center justify-center gap-2 sm:w-auto"
+                  >
+                    <MessageCircle size={15} /> Sold Out — Message Us on WhatsApp
+                  </a>
+                ) : (
+                  <button onClick={handleAddToCart} className="btn-luxury flex items-center justify-center gap-2 sm:w-auto"><ShoppingBag size={15} /> Add to Cart</button>
+                )}
                 <button onClick={() => { const ws = useWishlistStore.getState(); isInWishlist ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }} className={`btn-luxury-outline flex items-center justify-center gap-2 sm:w-auto ${isInWishlist ? "border-luxury-gold text-luxury-gold" : ""}`}>
                   <Heart size={15} fill={isInWishlist ? "#c9a96e" : "none"} /> {isInWishlist ? "Saved" : "Wishlist"}
                 </button>

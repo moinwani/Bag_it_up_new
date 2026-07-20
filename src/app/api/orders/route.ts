@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
   }
   const { data: dbProducts, error: productsError } = await adminClient
     .from("products")
-    .select("id, name, price, is_active")
+    .select("id, name, price, is_active, stock")
     .in("id", items.map((i) => i.productId));
   if (productsError) {
     return NextResponse.json({ error: productsError.message }, { status: 500 });
@@ -78,12 +78,34 @@ export async function POST(request: NextRequest) {
     if (item.price !== product.price) {
       return NextResponse.json({ error: "Prices have changed since you added items — please refresh your cart" }, { status: 400 });
     }
+    if (item.quantity > product.stock) {
+      return NextResponse.json({
+        error: product.stock <= 0
+          ? `"${product.name}" is sold out — please remove it from your cart`
+          : `Only ${product.stock} left of "${product.name}" — please reduce the quantity`,
+      }, { status: 409 });
+    }
     serverSubtotal += product.price * item.quantity;
   }
   const serverShipping = isPickup ? 0 : deliveryFeeFor(serverSubtotal);
   const serverTotal = serverSubtotal + serverShipping;
   if (subtotal !== serverSubtotal || shipping !== serverShipping || tax !== 0 || total !== serverTotal) {
     return NextResponse.json({ error: "Order total doesn't match current prices — please refresh your cart" }, { status: 400 });
+  }
+
+  // Atomically claim stock before creating the order. The Postgres function
+  // rolls back all decrements if any line has too little stock, so two
+  // simultaneous orders can never oversell the last bag.
+  const stockItems = items.map((i) => ({ id: i.productId, qty: i.quantity }));
+  const { error: stockError } = await adminClient.rpc("claim_order_stock", { p_items: stockItems });
+  if (stockError) {
+    const soldOutId = stockError.message?.match(/OUT_OF_STOCK:([0-9a-f-]+)/i)?.[1];
+    const soldOutName = soldOutId ? productById.get(soldOutId)?.name : undefined;
+    return NextResponse.json({
+      error: soldOutName
+        ? `"${soldOutName}" just sold out — please refresh your cart`
+        : "An item in your cart just sold out — please refresh your cart",
+    }, { status: 409 });
   }
 
   const orderNumber = "BIU-" + Date.now().toString(36).toUpperCase();
@@ -107,6 +129,8 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
+    // The order row failed after stock was claimed — give the stock back.
+    await adminClient.rpc("restore_order_stock", { p_items: stockItems });
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 

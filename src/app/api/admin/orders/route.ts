@@ -42,6 +42,30 @@ export async function PATCH(request: NextRequest) {
   const body = await request.json();
   const { orderId, status } = body;
 
+  const { data: current, error: fetchError } = await supabase
+    .from("orders")
+    .select("status, items")
+    .eq("id", orderId)
+    .single();
+  if (fetchError || !current) {
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  }
+
+  // Keep stock in sync with cancellation state.
+  const stockItems = (current.items || [])
+    .filter((i: any) => i?.productId && Number.isInteger(i?.quantity))
+    .map((i: any) => ({ id: i.productId, qty: i.quantity }));
+  if (stockItems.length > 0) {
+    if (status === "cancelled" && current.status !== "cancelled") {
+      await supabase.rpc("restore_order_stock", { p_items: stockItems });
+    } else if (current.status === "cancelled" && status !== "cancelled") {
+      const { error: claimError } = await supabase.rpc("claim_order_stock", { p_items: stockItems });
+      if (claimError) {
+        return NextResponse.json({ error: "Cannot reactivate this order — not enough stock left. Restock first." }, { status: 409 });
+      }
+    }
+  }
+
   const { data, error } = await supabase
     .from("orders")
     .update({ status })

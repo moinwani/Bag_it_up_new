@@ -12,6 +12,7 @@ export interface CartItem {
   quantity: number;
   size?: string;
   color?: string;
+  stock?: number;
 }
 
 // Same product in two colors is two separate cart lines.
@@ -39,15 +40,16 @@ export const useCartStore = create<CartStore>()(
         const items = get().items;
         const existing = items.find((i) => sameVariant(i, item));
         if (existing) {
+          const max = item.stock ?? existing.stock ?? Infinity;
           set({
             items: items.map((i) =>
               sameVariant(i, item)
-                ? { ...i, quantity: i.quantity + item.quantity }
+                ? { ...i, stock: item.stock ?? i.stock, quantity: Math.min(i.quantity + item.quantity, max) }
                 : i
             ),
           });
         } else {
-          set({ items: [...items, item] });
+          set({ items: [...items, { ...item, quantity: Math.min(item.quantity, item.stock ?? Infinity) }] });
         }
       },
       removeItem: (productId, color, size) => {
@@ -60,7 +62,9 @@ export const useCartStore = create<CartStore>()(
         }
         set({
           items: get().items.map((i) =>
-            sameVariant(i, { productId, color, size }) ? { ...i, quantity } : i
+            sameVariant(i, { productId, color, size })
+              ? { ...i, quantity: Math.min(quantity, i.stock ?? Infinity) }
+              : i
           ),
         });
       },

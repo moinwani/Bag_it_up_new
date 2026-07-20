@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 
 interface Product {
   _id: string; id: string; name: string; price: number; images: string[]; category: string; slug: string;
+  stock?: number;
 }
 
 export default function WishlistPage() {
@@ -97,7 +98,7 @@ export default function WishlistPage() {
                 <span className="text-[13px] sm:text-sm font-medium text-luxury-black">&#8377;{product.price.toLocaleString("en-IN")}</span>
               </Link>
               <button
-                onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1 })}
+                onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1, stock: product.stock })}
                 className="mt-3 btn-luxury-outline w-full flex items-center justify-center gap-2 text-xs py-2.5 sm:w-auto"
               >
                 <ShoppingBag size={14} /> Add to Cart
