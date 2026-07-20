@@ -77,7 +77,6 @@ export async function GET(request: NextRequest) {
   switch (sort) {
     case "price-asc": query = query.order("price", { ascending: true }); break;
     case "price-desc": query = query.order("price", { ascending: false }); break;
-    case "bestselling": query = query.order("review_count", { ascending: false }); break;
     default: query = query.order("created_at", { ascending: false });
   }
 

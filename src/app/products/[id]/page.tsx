@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Heart, ShoppingBag, Minus, Plus, Star, ChevronLeft, ChevronRight, Truck, Shield, RefreshCw } from "lucide-react";
+import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin } from "lucide-react";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 
 interface Product {
@@ -84,11 +84,6 @@ export default function ProductDetailPage() {
               <p className="text-[10px] sm:text-xs tracking-[0.15em] uppercase text-luxury-gold mb-2 sm:mb-3">{product.category}</p>
               <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-luxury-black mb-3 sm:mb-4 leading-[1.1]">{product.name}</h1>
 
-              <div className="flex items-center gap-1.5 mb-4 sm:mb-6">
-                {[...Array(5)].map((_, i) => (<Star key={i} size={14} fill={i < Math.round(product.rating) ? "#c9a96e" : "none"} className={i < Math.round(product.rating) ? "text-luxury-gold" : "text-luxury-sand"} />))}
-                <span className="text-xs sm:text-sm text-luxury-taupe ml-1.5">{product.rating} ({product.reviewCount} reviews)</span>
-              </div>
-
               <div className="flex items-baseline gap-3 sm:gap-4 mb-6 sm:mb-8">
                 <span className="text-2xl sm:text-3xl font-medium text-luxury-black">&#8377;{product.price.toLocaleString("en-IN")}</span>
                 {product.compareAtPrice && (<><span className="text-lg sm:text-xl text-luxury-taupe line-through">&#8377;{product.compareAtPrice.toLocaleString("en-IN")}</span><span className="text-[11px] sm:text-xs bg-red-50 text-red-600 px-2 py-1 font-medium">Save &#8377;{((product.compareAtPrice - product.price) || 0).toLocaleString("en-IN")}</span></>)}
@@ -124,7 +119,7 @@ export default function ProductDetailPage() {
               </div>
 
               <div className="border-t border-luxury-sand pt-6 sm:pt-8 grid grid-cols-3 gap-3 sm:gap-4">
-                {[{ icon: Truck, t: "Free Delivery", d: "On orders ₹999+" }, { icon: Shield, t: "2 Year Warranty", d: "Premium protection" }, { icon: RefreshCw, t: "Easy Returns", d: "15-day policy" }].map((item) => (
+                {[{ icon: Truck, t: "Free Delivery", d: "On orders ₹999+" }, { icon: Wallet, t: "Pay at Your Door", d: "Cash or UPI on delivery" }, { icon: MapPin, t: "Srinagar Local", d: "Visit our Lalbazar shop" }].map((item) => (
                   <div key={item.t} className="flex flex-col items-center text-center gap-1.5">
                     <item.icon size={18} className="text-luxury-gold" strokeWidth={1.5} />
                     <p className="text-[10px] sm:text-xs font-medium text-luxury-black">{item.t}</p>

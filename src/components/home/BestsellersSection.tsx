@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Heart, ShoppingBag, Star } from "lucide-react";
+import { Heart, ShoppingBag } from "lucide-react";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 
 interface Product {
@@ -73,12 +73,6 @@ export function BestsellersSection() {
               <Link href={`/products/${product.slug}`}>
                 <p className="text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5">{product.category}</p>
                 <h3 className="font-serif text-[15px] sm:text-lg text-luxury-black mb-1.5 leading-[1.2] group-hover:text-luxury-gold transition-colors">{product.name}</h3>
-                <div className="flex items-center gap-0.5 mb-1.5">
-                  {[...Array(5)].map((_, j) => (
-                    <Star key={j} size={10} fill={j < Math.round(product.rating) ? "#c9a96e" : "none"} className={j < Math.round(product.rating) ? "text-luxury-gold" : "text-luxury-sand"} />
-                  ))}
-                  <span className="text-[10px] sm:text-xs text-luxury-taupe ml-1">({product.reviewCount})</span>
-                </div>
                 <div className="flex items-center gap-2 sm:gap-3">
                   <span className="text-[13px] sm:text-sm font-medium text-luxury-black">&#8377;{product.price.toLocaleString("en-IN")}</span>
                   {product.compareAtPrice && (
