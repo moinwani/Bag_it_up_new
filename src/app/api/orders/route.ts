@@ -21,7 +21,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const { items, shipping_address, subtotal, shipping, tax, total, payment_method } = body || {};
+  const { items, shipping_address, delivery_method, subtotal, shipping, tax, total, payment_method } = body || {};
+  const isPickup = delivery_method === "pickup";
 
   if (!Array.isArray(items) || items.length === 0) {
     return NextResponse.json({ error: "Order has no items" }, { status: 400 });
@@ -29,7 +30,8 @@ export async function POST(request: NextRequest) {
   if (!shipping_address || typeof shipping_address !== "object") {
     return NextResponse.json({ error: "Shipping address is required" }, { status: 400 });
   }
-  for (const field of ["firstName", "phone", "street", "city"]) {
+  // Pickup orders only need a name and phone; delivery needs a full Srinagar address.
+  for (const field of isPickup ? ["firstName", "phone"] : ["firstName", "phone", "street", "city"]) {
     if (!String(shipping_address[field] || "").trim()) {
       return NextResponse.json({ error: `Shipping address is missing ${field}` }, { status: 400 });
     }
@@ -38,9 +40,11 @@ export async function POST(request: NextRequest) {
   if (!/^[6-9]\d{9}$/.test(phone)) {
     return NextResponse.json({ error: "A valid 10-digit Indian mobile number is required" }, { status: 400 });
   }
-  const pin = String(shipping_address.zipCode || "").trim();
-  if (!/^190\d{3}$/.test(pin)) {
-    return NextResponse.json({ error: "We currently deliver within Srinagar (PIN 190xxx). Coming to more cities soon!" }, { status: 400 });
+  if (!isPickup) {
+    const pin = String(shipping_address.zipCode || "").trim();
+    if (!/^190\d{3}$/.test(pin)) {
+      return NextResponse.json({ error: "We currently deliver within Srinagar (PIN 190xxx). Coming to more cities soon!" }, { status: 400 });
+    }
   }
   if (![subtotal, shipping, tax, total].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0)) {
     return NextResponse.json({ error: "Invalid order totals" }, { status: 400 });
@@ -48,6 +52,7 @@ export async function POST(request: NextRequest) {
 
   // Store the normalized number — it's what the owner dials to coordinate delivery.
   shipping_address.phone = phone;
+  shipping_address.delivery_method = isPickup ? "pickup" : "delivery";
 
   // Never trust client-sent prices: recompute everything from the products table.
   for (const item of items) {
@@ -74,7 +79,7 @@ export async function POST(request: NextRequest) {
     }
     serverSubtotal += product.price * item.quantity;
   }
-  const serverShipping = deliveryFeeFor(serverSubtotal);
+  const serverShipping = isPickup ? 0 : deliveryFeeFor(serverSubtotal);
   const serverTotal = serverSubtotal + serverShipping;
   if (subtotal !== serverSubtotal || shipping !== serverShipping || tax !== 0 || total !== serverTotal) {
     return NextResponse.json({ error: "Order total doesn't match current prices — please refresh your cart" }, { status: 400 });

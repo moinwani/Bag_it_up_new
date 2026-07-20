@@ -7,6 +7,7 @@ const adminEmail = process.env.ADMIN_EMAIL || "";
 interface OrderData {
   customerName: string;
   customerEmail: string;
+  deliveryMethod?: "delivery" | "pickup";
   orderNumber: string;
   subtotal?: number;
   deliveryFee?: number;
@@ -19,9 +20,16 @@ interface OrderData {
 
 export async function sendOrderConfirmation(data: OrderData) {
   try {
+    // Pickup customers may not leave an email — the admin notification below still goes out.
+    if (!data.customerEmail) {
+      if (adminEmail) await sendAdminNotification(data);
+      return;
+    }
+
     const now = new Date();
     const estimatedDelivery = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
     const deliveryDate = estimatedDelivery.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+    const isPickup = data.deliveryMethod === "pickup";
 
     await resend.emails.send({
       from: fromEmail,
@@ -60,6 +68,16 @@ export async function sendOrderConfirmation(data: OrderData) {
             </div>
             <p style="font-size:11px;color:#8b7d6b;margin:8px 0 0;text-align:right">Incl. of all taxes</p>
           </div>
+          ${isPickup ? `
+          <div style="background:white;padding:24px;border:1px solid #e8e0d5;margin-bottom:24px">
+            <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 12px">Pickup From Our Shop</p>
+            <p style="font-size:14px;color:#0a0a0a;margin:0;line-height:1.6">
+              We&rsquo;ll hold your order for 3 days at our shop in Lalbazar, near Eves Garden School, Srinagar.<br/>
+              Pay when you collect (cash or UPI).<br/><br/>
+              ${data.customerName} &middot; ${data.shipping.phone}
+            </p>
+          </div>
+          ` : `
           <div style="background:white;padding:24px;border:1px solid #e8e0d5;margin-bottom:24px">
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 12px">Shipping Address</p>
             <p style="font-size:14px;color:#0a0a0a;margin:0;line-height:1.6">
@@ -74,6 +92,7 @@ export async function sendOrderConfirmation(data: OrderData) {
             <p style="color:#c9a96e;font-size:13px;margin:0 0 4px">Estimated Delivery</p>
             <p style="color:white;font-size:16px;margin:0">${deliveryDate}</p>
           </div>
+          `}
           <p style="color:#8b7d6b;font-size:12px;text-align:center;line-height:1.8">
             We will notify you via WhatsApp when your order ships.<br/>
             For any questions, reply to this email.<br/><br/>
@@ -93,15 +112,17 @@ export async function sendOrderConfirmation(data: OrderData) {
 
 async function sendAdminNotification(data: OrderData) {
   try {
+    const isPickup = data.deliveryMethod === "pickup";
     await resend.emails.send({
       from: fromEmail,
       to: adminEmail,
-      subject: `New Order #${data.orderNumber} — ${data.customerName} | Bag It Up`,
+      subject: `New Order #${data.orderNumber}${isPickup ? " — PICKUP" : ""} — ${data.customerName} | Bag It Up`,
       html: `
         <div style="max-width:600px;margin:0 auto;font-family:Georgia,serif;background:#0a0a0a;padding:40px 30px;color:white">
           <div style="text-align:center;margin-bottom:24px">
             <div style="font-size:16px;letter-spacing:3px;color:#c9a96e;margin-bottom:4px">NEW ORDER</div>
             <div style="font-size:14px;color:white;letter-spacing:2px">${data.orderNumber}</div>
+            ${isPickup ? `<div style="display:inline-block;margin-top:10px;background:#c9a96e;color:#0a0a0a;font-weight:700;font-size:13px;letter-spacing:2px;padding:6px 14px">PICKUP — HOLD AT SHOP 3 DAYS</div>` : ""}
           </div>
           <div style="background:#1a1a1a;padding:20px;margin-bottom:16px">
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 8px">Customer</p>
@@ -109,6 +130,12 @@ async function sendAdminNotification(data: OrderData) {
             <p style="font-size:13px;color:#8b7d6b;margin:0 0 4px">${data.customerEmail}</p>
             <p style="font-size:13px;color:#8b7d6b;margin:0">${data.shipping.phone}</p>
           </div>
+          ${isPickup ? `
+          <div style="background:#1a1a1a;padding:20px;margin-bottom:16px">
+            <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 8px">Pickup Order</p>
+            <p style="font-size:13px;color:white;margin:0;line-height:1.6">Customer collects from the shop and pays there (cash or UPI). Hold for 3 days.</p>
+          </div>
+          ` : `
           <div style="background:#1a1a1a;padding:20px;margin-bottom:16px">
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 8px">Shipping Address</p>
             <p style="font-size:13px;color:white;margin:0;line-height:1.6">
@@ -117,6 +144,7 @@ async function sendAdminNotification(data: OrderData) {
               ${data.shipping.city}, ${data.shipping.state} ${data.shipping.zipCode}
             </p>
           </div>
+          `}
           <div style="background:#1a1a1a;padding:20px;margin-bottom:16px">
             <p style="font-size:11px;color:#c9a96e;text-transform:uppercase;letter-spacing:2px;margin:0 0 8px">Items</p>
             ${data.items.map((i) => `

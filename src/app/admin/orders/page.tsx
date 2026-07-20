@@ -102,7 +102,12 @@ export default function AdminOrdersPage() {
               <tbody>
                 {filtered.map((order) => (
                   <tr key={order.id} className="border-b border-luxury-sand hover:bg-luxury-beige/20 transition-colors">
-                    <td className="py-4 px-6 text-luxury-black font-medium">{order.order_number}</td>
+                    <td className="py-4 px-6 text-luxury-black font-medium">
+                      {order.order_number}
+                      {order.shipping_address?.delivery_method === "pickup" && (
+                        <span className="ml-2 align-middle text-[10px] font-bold tracking-[0.1em] bg-luxury-gold text-luxury-black px-1.5 py-0.5">PICKUP</span>
+                      )}
+                    </td>
                     <td className="py-4 px-6 text-luxury-taupe">{new Date(order.created_at).toLocaleDateString()}</td>
                     <td className="py-4 px-6 text-luxury-taupe">
                       {(order.items || []).map((item, idx) => (

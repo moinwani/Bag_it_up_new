@@ -14,6 +14,7 @@ export default function CheckoutPage() {
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({ firstName: "", lastName: "", email: "", phone: "", street: "", landmark: "", city: "", state: "", zipCode: "", country: "India" });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [deliveryMethod, setDeliveryMethod] = useState<"delivery" | "pickup">("delivery");
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
@@ -22,7 +23,7 @@ export default function CheckoutPage() {
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
 
   const subtotal = totalPrice();
-  const shipping = deliveryFeeFor(subtotal);
+  const shipping = deliveryMethod === "pickup" ? 0 : deliveryFeeFor(subtotal);
   const total = subtotal + shipping;
 
   if (items.length === 0 && !orderPlaced) {
@@ -52,11 +53,16 @@ export default function CheckoutPage() {
     const e: Record<string, string> = {};
     if (!formData.firstName.trim()) e.firstName = "Please enter your first name";
     if (!formData.lastName.trim()) e.lastName = "Please enter your last name";
+    const phone = normalizePhone(formData.phone);
+    if (!phone) e.phone = "Please enter your phone number — we call to confirm your order";
+    else if (!/^[6-9]\d{9}$/.test(phone)) e.phone = "Please enter a valid 10-digit mobile number";
+    // Pickup needs only name + phone; email is optional but must be valid if given.
+    if (deliveryMethod === "pickup") {
+      if (formData.email.trim() && !/^\S+@\S+\.\S+$/.test(formData.email.trim())) e.email = "That email doesn't look right";
+      return e;
+    }
     if (!formData.email.trim()) e.email = "Please enter your email";
     else if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) e.email = "That email doesn't look right";
-    const phone = normalizePhone(formData.phone);
-    if (!phone) e.phone = "Please enter your phone number — we call to confirm delivery";
-    else if (!/^[6-9]\d{9}$/.test(phone)) e.phone = "Please enter a valid 10-digit mobile number";
     if (!formData.street.trim()) e.street = "Please enter your address";
     if (!formData.landmark.trim()) e.landmark = "A nearby landmark helps us find your door";
     if (!formData.city.trim()) e.city = "Please enter your city";
@@ -91,6 +97,10 @@ export default function CheckoutPage() {
     setOrderError("");
     setPlacingOrder(true);
     const phone = normalizePhone(formData.phone);
+    const shippingAddress =
+      deliveryMethod === "pickup"
+        ? { firstName: formData.firstName, lastName: formData.lastName, email: formData.email, phone, delivery_method: "pickup" }
+        : { ...formData, phone, delivery_method: "delivery" };
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -100,7 +110,8 @@ export default function CheckoutPage() {
         },
         body: JSON.stringify({
           items,
-          shipping_address: { ...formData, phone },
+          delivery_method: deliveryMethod,
+          shipping_address: shippingAddress,
           subtotal,
           shipping,
           tax: 0,
@@ -121,8 +132,9 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerName: `${formData.firstName} ${formData.lastName}`,
-          customerEmail: formData.email,
+          customerEmail: formData.email.trim(),
           orderNumber: data.order.order_number,
+          deliveryMethod,
           subtotal,
           deliveryFee: shipping,
           total,
@@ -152,6 +164,11 @@ export default function CheckoutPage() {
           <h1 className="font-serif text-2xl sm:text-3xl text-luxury-black mb-3">Order Confirmed</h1>
           <p className="text-luxury-taupe text-[14px] mb-3">Thank you for your purchase.</p>
           <p className="text-[13px] text-luxury-black mb-6 sm:mb-8">Order: <span className="font-medium tracking-wider">{orderNumber}</span></p>
+          {deliveryMethod === "pickup" && (
+            <p className="text-[13px] text-luxury-taupe bg-luxury-beige/60 border border-luxury-sand px-4 py-3 mb-6 sm:mb-8 leading-relaxed">
+              We&rsquo;ll hold your order for 3 days at our shop in Lalbazar, near Eves Garden School, Srinagar. Pay when you collect (cash or UPI).
+            </p>
+          )}
           <Link href="/" className="btn-luxury inline-block sm:w-auto">Return to Home</Link>
         </motion.div>
       </div>
@@ -177,17 +194,37 @@ export default function CheckoutPage() {
           <div className="lg:col-span-2">
             {step === 1 && (
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-5 sm:p-8 luxury-card">
-                <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">Shipping Address</h2>
+                <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">{deliveryMethod === "pickup" ? "Your Details" : "Shipping Address"}</h2>
+                <div className="space-y-3 mb-5 sm:mb-8">
+                  {([
+                    { v: "delivery" as const, l: "Home Delivery", d: "To your door in Srinagar" },
+                    { v: "pickup" as const, l: "Pickup from our shop — FREE", d: "Lalbazar, near Eves Garden School, Srinagar" },
+                  ]).map((m) => (
+                    <label key={m.v} className={`flex items-start gap-3 p-4 border cursor-pointer transition-all ${deliveryMethod === m.v ? "border-luxury-gold bg-luxury-beige/50" : "border-luxury-sand active:border-luxury-black"}`}>
+                      <input type="radio" name="deliveryMethod" value={m.v} checked={deliveryMethod === m.v} onChange={() => setDeliveryMethod(m.v)} className="accent-luxury-gold mt-0.5" />
+                      <span>
+                        <span className="block text-[14px] sm:text-sm text-luxury-black font-medium">{m.l}</span>
+                        <span className="block text-[12px] sm:text-xs text-luxury-taupe mt-0.5">{m.d}</span>
+                      </span>
+                    </label>
+                  ))}
+                  {deliveryMethod === "pickup" && (
+                    <p className="text-[12px] sm:text-[13px] text-luxury-black bg-luxury-beige/60 border border-luxury-sand px-4 py-3 leading-relaxed">
+                      We&rsquo;ll hold your order for 3 days at our shop in Lalbazar, near Eves Garden School, Srinagar. Pay when you collect (cash or UPI).
+                    </p>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   {[{ n: "firstName", l: "First Name" }, { n: "lastName", l: "Last Name" }].map((f) => (
                     <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
-                  {[{ n: "email", l: "Email", t: "email" }, { n: "phone", l: "Phone", t: "tel" }].map((f) => (
+                  {[{ n: "email", l: deliveryMethod === "pickup" ? "Email (Optional)" : "Email", t: "email" }, { n: "phone", l: "Phone", t: "tel" }].map((f) => (
                     <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type={f.t} name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
+                {deliveryMethod === "delivery" && (<>
                 <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Street / House Address</label><input type="text" name="street" value={formData.street} onChange={handleChange} className={inputClass("street")} required />{fieldError("street")}</div>
                 <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Landmark</label><input type="text" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="e.g. near Eves Garden School" className={inputClass("landmark")} required />{fieldError("landmark")}</div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
@@ -195,6 +232,7 @@ export default function CheckoutPage() {
                     <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} inputMode={f.n === "zipCode" ? "numeric" : undefined} maxLength={f.n === "zipCode" ? 6 : undefined} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
+                </>)}
                 <button onClick={handleContinueToPayment} className="btn-luxury mt-6 sm:mt-8">Continue to Payment</button>
               </motion.div>
             )}
@@ -246,7 +284,7 @@ export default function CheckoutPage() {
               </div>
               <div className="space-y-2.5 sm:space-y-3 pt-4 sm:pt-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span>&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Delivery</span><span>{shipping === 0 ? <span className="text-green-700">Free</span> : `₹${shipping}`}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">{deliveryMethod === "pickup" ? "Shop Pickup" : "Delivery"}</span><span>{shipping === 0 ? <span className="text-green-700">Free</span> : `₹${shipping}`}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-3 sm:pt-4 mt-3 sm:mt-4">
                 <div className="flex justify-between"><span className="font-medium">Total</span><span className="font-medium text-base sm:text-lg">&#8377;{total.toLocaleString("en-IN")}</span></div>
