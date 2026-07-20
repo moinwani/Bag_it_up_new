@@ -146,4 +146,7 @@ CREATE TRIGGER banners_updated_at BEFORE UPDATE ON banners FOR EACH ROW EXECUTE 
 ALTER TABLE banners ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Public read banners" ON banners FOR SELECT USING (is_active = true);
-CREATE POLICY "Admin all banners" ON banners FOR ALL USING (auth.role() = 'authenticated');
+-- Admin-only writes: any authenticated user could previously write banners
+-- directly via the public anon key. See supabase-rls-fix.sql for the
+-- migration to run on an existing database.
+CREATE POLICY "Admin all banners" ON banners FOR ALL USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'admin');

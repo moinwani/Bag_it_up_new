@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Edit2, Trash2, X } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 interface Category {
   id: string;
@@ -15,6 +16,7 @@ interface Category {
 const emptyForm = { name: "", slug: "", description: "", featured: false };
 
 export default function AdminCategoriesPage() {
+  const { session } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -32,14 +34,16 @@ export default function AdminCategoriesPage() {
   useEffect(() => { fetchCategories(); }, []);
 
   const handleSave = async () => {
+    if (!session) return;
     if (!form.name) { alert("Name is required"); return; }
     const slug = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const authHeaders = { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` };
     setSaving(true);
     try {
       if (editing) {
-        await fetch("/api/categories", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: editing.id, ...form, slug }) });
+        await fetch("/api/categories", { method: "PUT", headers: authHeaders, body: JSON.stringify({ id: editing.id, ...form, slug }) });
       } else {
-        await fetch("/api/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, slug }) });
+        await fetch("/api/categories", { method: "POST", headers: authHeaders, body: JSON.stringify({ ...form, slug }) });
       }
       setShowForm(false); setEditing(null); setForm(emptyForm); fetchCategories();
     } catch { alert("Failed to save"); }
@@ -47,8 +51,12 @@ export default function AdminCategoriesPage() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!session) return;
     if (!confirm("Delete this category?")) return;
-    try { await fetch(`/api/categories?id=${id}`, { method: "DELETE" }); fetchCategories(); } catch {}
+    try {
+      await fetch(`/api/categories?id=${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${session.access_token}` } });
+      fetchCategories();
+    } catch {}
   };
 
   const openNew = () => { setEditing(null); setForm(emptyForm); setShowForm(true); };

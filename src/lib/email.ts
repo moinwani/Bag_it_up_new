@@ -1,6 +1,13 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Lazy init: module-scope `new Resend(undefined)` throws and breaks builds
+// in environments without the key.
+let _resend: Resend | null = null;
+function getResend() {
+  if (!process.env.RESEND_API_KEY) return null;
+  if (!_resend) _resend = new Resend(process.env.RESEND_API_KEY);
+  return _resend;
+}
 const fromEmail = process.env.RESEND_FROM_EMAIL || "Bag It Up <onboarding@resend.dev>";
 const adminEmail = process.env.ADMIN_EMAIL || "";
 
@@ -20,6 +27,9 @@ interface OrderData {
 
 export async function sendOrderConfirmation(data: OrderData) {
   try {
+    const resend = getResend();
+    if (!resend) return;
+
     // Pickup customers may not leave an email — the admin notification below still goes out.
     if (!data.customerEmail) {
       if (adminEmail) await sendAdminNotification(data);
@@ -112,6 +122,8 @@ export async function sendOrderConfirmation(data: OrderData) {
 
 async function sendAdminNotification(data: OrderData) {
   try {
+    const resend = getResend();
+    if (!resend) return;
     const isPickup = data.deliveryMethod === "pickup";
     await resend.emails.send({
       from: fromEmail,

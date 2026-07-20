@@ -127,28 +127,6 @@ export default function CheckoutPage() {
       setOrderNumber(data.order.order_number);
       setOrderPlaced(true);
       clearCart();
-      fetch("/api/email/order-confirmation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: `${formData.firstName} ${formData.lastName}`,
-          customerEmail: formData.email.trim(),
-          orderNumber: data.order.order_number,
-          deliveryMethod,
-          subtotal,
-          deliveryFee: shipping,
-          total,
-          items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, color: i.color })),
-          shipping: {
-            street: formData.street,
-            landmark: formData.landmark,
-            city: formData.city,
-            state: formData.state,
-            zipCode: formData.zipCode,
-            phone,
-          },
-        }),
-      }).catch(() => {});
     } catch (err) {
       setOrderError(err instanceof Error ? err.message : "Could not place your order. Please try again.");
     } finally {

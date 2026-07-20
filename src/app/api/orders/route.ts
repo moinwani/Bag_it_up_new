@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 import { deliveryFeeFor } from "@/lib/delivery";
+import { sendOrderConfirmation } from "@/lib/email";
 
 export async function POST(request: NextRequest) {
   const supabase = getSupabaseForRequest();
@@ -108,6 +109,28 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // Emails are sent server-side from validated order data — the old public
+  // email route was an open relay. Never fails the order (errors are
+  // swallowed inside sendOrderConfirmation).
+  await sendOrderConfirmation({
+    customerName: `${shipping_address.firstName} ${shipping_address.lastName || ""}`.trim(),
+    customerEmail: String(shipping_address.email || "").trim(),
+    deliveryMethod: isPickup ? "pickup" : "delivery",
+    orderNumber,
+    subtotal: serverSubtotal,
+    deliveryFee: serverShipping,
+    total: serverTotal,
+    items: items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, color: i.color })),
+    shipping: {
+      street: shipping_address.street || "",
+      landmark: shipping_address.landmark || "",
+      city: shipping_address.city || "",
+      state: shipping_address.state || "",
+      zipCode: shipping_address.zipCode || "",
+      phone,
+    },
+  });
 
   return NextResponse.json({ order: data }, { status: 201 });
 }
