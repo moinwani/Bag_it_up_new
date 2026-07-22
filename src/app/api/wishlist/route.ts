@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseForRequest } from "@/lib/supabase";
+import { getSupabaseForRequest, getSupabaseAdmin } from "@/lib/supabase";
 
 export async function GET(request: NextRequest) {
   const supabase = getSupabaseForRequest();
@@ -15,7 +15,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid token" }, { status: 401 });
   }
 
-  const { data, error } = await supabase
+  // Service client scoped to the verified user — the anon client has no auth
+  // context, so RLS would return nothing.
+  const { data } = await getSupabaseAdmin()
     .from("wishlists")
     .select("product_ids")
     .eq("user_id", user.id)
@@ -39,8 +41,9 @@ export async function POST(request: NextRequest) {
   }
 
   const { product_id } = await request.json();
+  const admin = getSupabaseAdmin();
 
-  const { data: existing } = await supabase
+  const { data: existing } = await admin
     .from("wishlists")
     .select("product_ids")
     .eq("user_id", user.id)
@@ -51,7 +54,7 @@ export async function POST(request: NextRequest) {
     ? currentIds.filter((id) => id !== product_id)
     : [...currentIds, product_id];
 
-  const { error } = await supabase
+  const { error } = await admin
     .from("wishlists")
     .upsert({ user_id: user.id, product_ids: updated });
 

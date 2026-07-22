@@ -173,7 +173,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid token" }, { status: 401 });
   }
 
-  const { data: orders, error } = await supabase
+  // The anon client carries no auth context, so RLS (auth.uid() = user_id)
+  // would return zero rows. Query with the service client, scoped to the
+  // verified user's id — a customer only ever sees their own orders.
+  const { data: orders, error } = await getSupabaseAdmin()
     .from("orders")
     .select("*")
     .eq("user_id", user.id)
