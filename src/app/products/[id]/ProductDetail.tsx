@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import Image from "next/image";
 import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle } from "lucide-react";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 import { trackViewItem, trackWhatsAppOrderClick } from "@/lib/analytics";
@@ -71,15 +72,17 @@ export default function ProductDetail({ slug }: { slug: string }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 xl:gap-20">
           <div>
             <div className="relative overflow-hidden aspect-[3/4] mb-3 sm:mb-4 group">
-              <img src={product.images[selectedImage]} alt={product.name} className="w-full h-full object-cover" />
-              <button onClick={() => setSelectedImage(prev => prev === 0 ? product.images.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"><ChevronLeft size={16} /></button>
-              <button onClick={() => setSelectedImage(prev => prev === product.images.length - 1 ? 0 : prev + 1)} className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"><ChevronRight size={16} /></button>
+              {product.images[selectedImage] && (
+                <Image src={product.images[selectedImage]} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" priority />
+              )}
+              <button onClick={() => setSelectedImage(prev => prev === 0 ? product.images.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"><ChevronLeft size={16} /></button>
+              <button onClick={() => setSelectedImage(prev => prev === product.images.length - 1 ? 0 : prev + 1)} className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"><ChevronRight size={16} /></button>
             </div>
 
             <div className="grid grid-cols-4 gap-2 sm:gap-3">
               {product.images.map((img, i) => (
-                <button key={i} onClick={() => setSelectedImage(i)} className={`aspect-square overflow-hidden border-2 transition-colors ${selectedImage === i ? "border-luxury-gold" : "border-transparent active:border-luxury-sand"}`}>
-                  <img src={img} alt="" className="w-full h-full object-cover" loading="lazy" />
+                <button key={i} onClick={() => setSelectedImage(i)} className={`relative aspect-square overflow-hidden border-2 transition-colors ${selectedImage === i ? "border-luxury-gold" : "border-transparent active:border-luxury-sand"}`}>
+                  <Image src={img} alt="" fill sizes="120px" className="object-cover" />
                 </button>
               ))}
             </div>
