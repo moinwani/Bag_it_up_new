@@ -24,32 +24,29 @@ const playfairDisplay = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "Bag It Up | Luxury Fashion Bags & Designer Handbags",
-    template: "%s | Bag It Up",
+    default: "Bag It Up | Women's Bags & Purses in Srinagar — Pay on Delivery",
+    template: "%s | Bag It Up Srinagar",
   },
   description:
-    "Discover exquisite luxury bags crafted with premium materials. Shop designer handbags, leather totes, sling bags, and exclusive luxury collections at Bag It Up.",
-  keywords: "luxury bags, designer handbags, premium leather bags, tote bags, sling bags, fashion bags, luxury collection, Indian luxury brand",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://bagitup.com"),
+    "Quality women's bags and purses in Srinagar, ₹500–₹4,000. Same / next-day doorstep delivery across Srinagar. Pay on delivery — cash or UPI. Visit our shop in Lalbazar, near Eves Garden School.",
+  keywords: "bags in Srinagar, purses Srinagar, ladies bags Srinagar, handbags Kashmir, bag shop Lalbazar, women's bags cash on delivery Srinagar, sling bags Srinagar, tote bags Srinagar",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://bag-it-up-new.vercel.app"),
   openGraph: {
     type: "website",
     locale: "en_IN",
     siteName: "Bag It Up",
-    title: "Bag It Up | Luxury Fashion Bags & Designer Handbags",
-    description: "Discover exquisite luxury bags crafted with premium materials. Shop designer handbags, leather totes, and exclusive collections.",
+    title: "Bag It Up | Srinagar's Own Bag Store",
+    description: "Quality women's bags and purses, delivered to your door in Srinagar. Pay only when your bag is in your hands — cash or UPI.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bag It Up | Luxury Fashion Bags",
-    description: "Discover exquisite luxury bags crafted with premium materials.",
+    title: "Bag It Up | Srinagar's Own Bag Store",
+    description: "Quality bags and purses, delivered to your door in Srinagar. Pay at your door — cash or UPI.",
   },
   robots: {
     index: true,
     follow: true,
     googleBot: { index: true, follow: true, "max-video-preview": -1, "max-image-preview": "large", "max-snippet": -1 },
-  },
-  verification: {
-    google: "your-google-verification-code",
   },
 };
 
