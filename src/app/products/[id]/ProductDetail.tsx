@@ -1,0 +1,207 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import Link from "next/link";
+import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle } from "lucide-react";
+import { useCartStore, useWishlistStore } from "@/lib/store";
+import { trackViewItem, trackWhatsAppOrderClick } from "@/lib/analytics";
+import { whatsappUrl } from "@/lib/contact";
+
+interface Product {
+  _id: string; id: string; name: string; price: number; compareAtPrice?: number;
+  description: string; images: string[]; category: string; slug: string;
+  material: string; dimensions: string; weight: string; color: string;
+  colors: string[]; stock: number; rating: number; reviewCount: number;
+}
+
+export default function ProductDetail({ slug }: { slug: string }) {
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
+  const [quantity, setQuantity] = useState(1);
+  const addItem = useCartStore((s) => s.addItem);
+  const wishlistItems = useWishlistStore((s) => s.items);
+  const isInWishlist = product ? wishlistItems.includes(product._id || product.id) : false;
+
+  useEffect(() => {
+    setLoading(true);
+    fetch(`/api/products/${slug}`)
+      .then((r) => r.json())
+      .then((d) => {
+        // A 404 returns {error} — treat anything without a product as not found.
+        const p: Product | null = d.product || null;
+        setProduct(p);
+        setSelectedColor(p?.color || p?.colors?.[0]);
+        if (p) trackViewItem({ item_id: p._id || p.id, item_name: p.name, price: p.price, quantity: 1 });
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [slug]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="w-7 h-7 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" /></div>;
+
+  if (!product) return (
+    <div className="min-h-screen flex items-center justify-center px-5">
+      <div className="text-center">
+        <h1 className="font-serif text-2xl sm:text-3xl text-luxury-black mb-3">Product Not Found</h1>
+        <Link href="/products" className="text-luxury-gold hover:underline text-sm">Back to Collection</Link>
+      </div>
+    </div>
+  );
+
+  const outOfStock = product.stock <= 0;
+  const lowStock = !outOfStock && product.stock <= 5;
+  const productUrl = typeof window !== "undefined" ? window.location.href : "";
+  const waOrderHref = whatsappUrl(`Hi! I want to order: ${product.name}${selectedColor ? ` (${selectedColor})` : ""} (${productUrl})`);
+
+  const handleAddToCart = () => {
+    if (outOfStock) return;
+    addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity, color: selectedColor, stock: product.stock });
+  };
+
+  return (
+    <div className="min-h-screen bg-white">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 py-6 sm:py-12">
+        <div className="mb-6 sm:mb-8">
+          <Link href="/products" className="text-[11px] sm:text-xs tracking-[0.15em] uppercase text-luxury-taupe active:text-luxury-gold transition-colors">&larr; Back</Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 xl:gap-20">
+          <div>
+            <div className="relative overflow-hidden aspect-[3/4] mb-3 sm:mb-4 group">
+              <img src={product.images[selectedImage]} alt={product.name} className="w-full h-full object-cover" />
+              <button onClick={() => setSelectedImage(prev => prev === 0 ? product.images.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"><ChevronLeft size={16} /></button>
+              <button onClick={() => setSelectedImage(prev => prev === product.images.length - 1 ? 0 : prev + 1)} className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"><ChevronRight size={16} /></button>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2 sm:gap-3">
+              {product.images.map((img, i) => (
+                <button key={i} onClick={() => setSelectedImage(i)} className={`aspect-square overflow-hidden border-2 transition-colors ${selectedImage === i ? "border-luxury-gold" : "border-transparent active:border-luxury-sand"}`}>
+                  <img src={img} alt="" className="w-full h-full object-cover" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+              <p className="text-[10px] sm:text-xs tracking-[0.15em] uppercase text-luxury-gold mb-2 sm:mb-3">{product.category}</p>
+              <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-luxury-black mb-3 sm:mb-4 leading-[1.1]">{product.name}</h1>
+
+              <div className="flex items-baseline gap-3 sm:gap-4 mb-6 sm:mb-8">
+                <span className="text-2xl sm:text-3xl font-medium text-luxury-black">&#8377;{product.price.toLocaleString("en-IN")}</span>
+                {product.compareAtPrice && (<><span className="text-lg sm:text-xl text-luxury-taupe line-through">&#8377;{product.compareAtPrice.toLocaleString("en-IN")}</span><span className="text-[11px] sm:text-xs bg-red-50 text-red-600 px-2 py-1 font-medium">Save &#8377;{((product.compareAtPrice - product.price) || 0).toLocaleString("en-IN")}</span></>)}
+              </div>
+
+              {/* Pay-at-door badge directly under the price — removes payment fear */}
+              <div className="inline-flex items-center gap-1.5 bg-luxury-beige text-luxury-black text-[12px] sm:text-[13px] font-medium px-3 py-1.5 mb-5 sm:mb-6">
+                <Wallet size={14} className="text-luxury-gold" /> Pay at your door — cash or UPI. Incl. of all taxes.
+              </div>
+
+              <p className="text-[14px] sm:text-sm text-luxury-taupe leading-relaxed mb-6 sm:mb-8">{product.description}</p>
+
+              {product.colors && product.colors.length > 0 && (
+                <div className="mb-5 sm:mb-6">
+                  <h3 className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-medium text-luxury-black mb-2 sm:mb-3">Color: {selectedColor}</h3>
+                  <div className="flex gap-2 sm:gap-3">
+                    {product.colors.map((c) => (
+                      <button key={c} onClick={() => setSelectedColor(c)} className={`px-3 sm:px-4 py-2 text-[11px] sm:text-xs border transition-colors ${selectedColor === c ? "border-luxury-black bg-luxury-black text-white" : "border-luxury-sand text-luxury-taupe active:border-luxury-black"}`}>{c}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="mb-6 sm:mb-8">
+                <h3 className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-medium text-luxury-black mb-2 sm:mb-3">Quantity</h3>
+                <div className="flex items-center border border-luxury-sand w-fit">
+                  <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="px-3 sm:px-4 py-2.5 sm:py-3 active:bg-luxury-beige transition-colors"><Minus size={13} /></button>
+                  <span className="px-4 sm:px-6 py-2.5 sm:py-3 text-sm font-medium border-x border-luxury-sand min-w-[44px] text-center">{quantity}</span>
+                  <button onClick={() => setQuantity(Math.min(product.stock, quantity + 1))} className="px-3 sm:px-4 py-2.5 sm:py-3 active:bg-luxury-beige transition-colors"><Plus size={13} /></button>
+                </div>
+              </div>
+
+              {/* Delivery promise + honest scarcity, right by the CTA */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 sm:mb-4 text-[13px]">
+                <span className="inline-flex items-center gap-1.5 text-luxury-black"><Truck size={14} className="text-luxury-gold" /> Delivery in Srinagar: today / tomorrow</span>
+                {lowStock && <span className="text-red-600 font-medium">Only {product.stock} left</span>}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-8 sm:mb-10">
+                {outOfStock ? (
+                  <a
+                    href={whatsappUrl(`Hi! Is "${product.name}" available? I'd like to order it.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackWhatsAppOrderClick(product.name)}
+                    className="btn-luxury bg-[#25D366] text-white flex items-center justify-center gap-2 sm:w-auto"
+                  >
+                    <MessageCircle size={15} /> Sold Out — Message Us on WhatsApp
+                  </a>
+                ) : (
+                  <>
+                    <button onClick={handleAddToCart} className="btn-luxury flex items-center justify-center gap-2 sm:w-auto"><ShoppingBag size={15} /> Add to Cart</button>
+                    <a
+                      href={waOrderHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackWhatsAppOrderClick(product.name)}
+                      className="btn-luxury bg-[#25D366] text-white flex items-center justify-center gap-2 sm:w-auto"
+                    >
+                      <MessageCircle size={15} /> Order on WhatsApp
+                    </a>
+                  </>
+                )}
+                <button onClick={() => { const ws = useWishlistStore.getState(); isInWishlist ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }} className={`btn-luxury-outline flex items-center justify-center gap-2 sm:w-auto ${isInWishlist ? "border-luxury-gold text-luxury-gold" : ""}`}>
+                  <Heart size={15} fill={isInWishlist ? "#c9a96e" : "none"} /> {isInWishlist ? "Saved" : "Wishlist"}
+                </button>
+              </div>
+
+              <div className="border-t border-luxury-sand pt-6 sm:pt-8 grid grid-cols-3 gap-3 sm:gap-4">
+                {[{ icon: Truck, t: "Free Delivery", d: "On orders ₹999+" }, { icon: Wallet, t: "Pay at Your Door", d: "Cash or UPI on delivery" }, { icon: MapPin, t: "Srinagar Local", d: "Visit our Lalbazar shop" }].map((item) => (
+                  <div key={item.t} className="flex flex-col items-center text-center gap-1.5">
+                    <item.icon size={18} className="text-luxury-gold" strokeWidth={1.5} />
+                    <p className="text-[10px] sm:text-xs font-medium text-luxury-black">{item.t}</p>
+                    <p className="text-[9px] sm:text-xs text-luxury-taupe">{item.d}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-luxury-sand pt-6 sm:pt-8 mt-6 sm:mt-8">
+                <h3 className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-medium text-luxury-black mb-3 sm:mb-4">Details</h3>
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 text-[13px] sm:text-sm">
+                  <div><span className="text-luxury-taupe">Material</span><p className="text-luxury-black mt-0.5">{product.material}</p></div>
+                  <div><span className="text-luxury-taupe">Dimensions</span><p className="text-luxury-black mt-0.5">{product.dimensions}</p></div>
+                  <div><span className="text-luxury-taupe">Weight</span><p className="text-luxury-black mt-0.5">{product.weight}</p></div>
+                  <div><span className="text-luxury-taupe">Stock</span><p className={`mt-0.5 ${product.stock > 0 ? "text-green-700" : "text-red-600"}`}>{product.stock > 0 ? `In Stock (${product.stock})` : "Out of Stock"}</p></div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sticky mobile CTA bar — the primary action must never scroll away on mobile */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-luxury-sand px-4 py-3 flex items-center gap-3 safe-bottom">
+        <div className="shrink-0">
+          <p className="text-[15px] font-medium text-luxury-black leading-none">&#8377;{product.price.toLocaleString("en-IN")}</p>
+          <p className="text-[10px] text-luxury-taupe mt-0.5">Pay at your door</p>
+        </div>
+        {outOfStock ? (
+          <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="btn-luxury bg-[#25D366] text-white flex-1 flex items-center justify-center gap-2 py-3">
+            <MessageCircle size={15} /> Message Us
+          </a>
+        ) : (
+          <>
+            <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="w-12 shrink-0 border border-[#25D366] text-[#25D366] flex items-center justify-center py-3" aria-label="Order on WhatsApp">
+              <MessageCircle size={18} />
+            </a>
+            <button onClick={handleAddToCart} className="btn-luxury flex-1 flex items-center justify-center gap-2 py-3"><ShoppingBag size={15} /> Add to Cart</button>
+          </>
+        )}
+      </div>
+      <div className="lg:hidden h-16" />
+    </div>
+  );
+}
