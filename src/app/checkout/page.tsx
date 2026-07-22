@@ -7,6 +7,7 @@ import { ArrowLeft, Lock, Check } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
 import { deliveryFeeFor } from "@/lib/delivery";
+import { PHONE_TEL, PHONE_DISPLAY } from "@/lib/contact";
 import { trackBeginCheckout, trackPurchase, AnalyticsItem } from "@/lib/analytics";
 
 const toAnalyticsItems = (items: { productId: string; name: string; price: number; quantity: number; color?: string }[]): AnalyticsItem[] =>
@@ -178,6 +179,11 @@ export default function CheckoutPage() {
             </div>
           ))}
         </div>
+
+        {/* Trust line at every step — reassurance where payment fear peaks */}
+        <p className="text-[12px] sm:text-[13px] text-luxury-taupe mb-8 sm:mb-10 -mt-4 sm:-mt-8">
+          Local Srinagar business · Pay on delivery · Call us: <a href={`tel:${PHONE_TEL}`} className="text-luxury-black font-medium hover:text-luxury-gold">{PHONE_DISPLAY}</a>
+        </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 sm:gap-12">
           <div className="lg:col-span-2">
