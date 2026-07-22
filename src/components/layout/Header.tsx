@@ -5,7 +5,8 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
-import { Search, ShoppingBag, Heart, User, Menu, X, LogOut, ArrowRight } from "lucide-react";
+import { Search, ShoppingBag, Heart, User, Menu, X, LogOut, ArrowRight, Phone } from "lucide-react";
+import { PHONE_TEL, PHONE_DISPLAY } from "@/lib/contact";
 
 const navLinks = [
   { name: "Shop", href: "/products" },
@@ -87,6 +88,17 @@ export function Header() {
             </Link>
 
             <div className="flex items-center gap-3 sm:gap-5">
+              {/* Real local number — a walkable, callable human is our #1 trust signal.
+                  Icon-only on mobile (tap to call), full number on desktop. */}
+              <a
+                href={`tel:${PHONE_TEL}`}
+                className={`flex items-center gap-1.5 transition-colors ${textColor} hover:text-luxury-gold`}
+                aria-label={`Call us at ${PHONE_DISPLAY}`}
+              >
+                <Phone size={18} strokeWidth={1.5} />
+                <span className="hidden xl:inline text-xs tracking-[0.1em] font-medium">{PHONE_DISPLAY}</span>
+              </a>
+
               <button
                 onClick={() => setSearchOpen(!searchOpen)}
                 className={`p-1.5 sm:p-2 transition-colors ${textColor} hover:text-luxury-gold`}
@@ -250,6 +262,15 @@ export function Header() {
                       Sign In <ArrowRight size={14} />
                     </Link>
                   )}
+                </div>
+
+                <div className="mt-8 pt-8 border-t border-luxury-sand">
+                  <a href={`tel:${PHONE_TEL}`} className="flex items-center gap-3 text-sm text-luxury-black font-medium mb-2">
+                    <Phone size={18} strokeWidth={1.5} className="text-luxury-gold" /> {PHONE_DISPLAY}
+                  </a>
+                  <p className="text-[12px] text-luxury-taupe leading-relaxed">
+                    Visit our shop: Lalbazar, near Eves Garden School, Srinagar. Pay on delivery — cash or UPI.
+                  </p>
                 </div>
               </div>
             </motion.div>
