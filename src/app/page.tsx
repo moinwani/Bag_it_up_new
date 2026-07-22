@@ -1,4 +1,5 @@
 import { HeroSection } from "@/components/home/HeroSection";
+import { TrustStrip } from "@/components/home/TrustStrip";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
 import { CategoryShowcase } from "@/components/home/CategoryShowcase";
 import { BestsellersSection } from "@/components/home/BestsellersSection";
@@ -27,6 +28,7 @@ export default function HomePage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <HeroSection />
+      <TrustStrip />
       <CategoryShowcase />
       <FeaturedProducts />
       <PromoBanner />
