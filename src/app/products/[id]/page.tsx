@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle } from "lucide-react";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 import { trackViewItem, trackWhatsAppOrderClick } from "@/lib/analytics";
+import { whatsappUrl } from "@/lib/contact";
 
 interface Product {
   _id: string; id: string; name: string; price: number; compareAtPrice?: number;
@@ -54,6 +55,9 @@ export default function ProductDetailPage() {
   );
 
   const outOfStock = product.stock <= 0;
+  const lowStock = !outOfStock && product.stock <= 5;
+  const productUrl = typeof window !== "undefined" ? window.location.href : "";
+  const waOrderHref = whatsappUrl(`Hi! I want to order: ${product.name}${selectedColor ? ` (${selectedColor})` : ""} (${productUrl})`);
 
   const handleAddToCart = () => {
     if (outOfStock) return;
@@ -94,6 +98,11 @@ export default function ProductDetailPage() {
                 {product.compareAtPrice && (<><span className="text-lg sm:text-xl text-luxury-taupe line-through">&#8377;{product.compareAtPrice.toLocaleString("en-IN")}</span><span className="text-[11px] sm:text-xs bg-red-50 text-red-600 px-2 py-1 font-medium">Save &#8377;{((product.compareAtPrice - product.price) || 0).toLocaleString("en-IN")}</span></>)}
               </div>
 
+              {/* Pay-at-door badge directly under the price — removes payment fear */}
+              <div className="inline-flex items-center gap-1.5 bg-luxury-beige text-luxury-black text-[12px] sm:text-[13px] font-medium px-3 py-1.5 mb-5 sm:mb-6">
+                <Wallet size={14} className="text-luxury-gold" /> Pay at your door — cash or UPI. Incl. of all taxes.
+              </div>
+
               <p className="text-[14px] sm:text-sm text-luxury-taupe leading-relaxed mb-6 sm:mb-8">{product.description}</p>
 
               {product.colors && product.colors.length > 0 && (
@@ -116,10 +125,16 @@ export default function ProductDetailPage() {
                 </div>
               </div>
 
+              {/* Delivery promise + honest scarcity, right by the CTA */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 sm:mb-4 text-[13px]">
+                <span className="inline-flex items-center gap-1.5 text-luxury-black"><Truck size={14} className="text-luxury-gold" /> Delivery in Srinagar: today / tomorrow</span>
+                {lowStock && <span className="text-red-600 font-medium">Only {product.stock} left</span>}
+              </div>
+
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-8 sm:mb-10">
                 {outOfStock ? (
                   <a
-                    href={`https://wa.me/917780862658?text=${encodeURIComponent(`Hi! Is "${product.name}" available? I'd like to order it.`)}`}
+                    href={whatsappUrl(`Hi! Is "${product.name}" available? I'd like to order it.`)}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => trackWhatsAppOrderClick(product.name)}
@@ -128,7 +143,18 @@ export default function ProductDetailPage() {
                     <MessageCircle size={15} /> Sold Out — Message Us on WhatsApp
                   </a>
                 ) : (
-                  <button onClick={handleAddToCart} className="btn-luxury flex items-center justify-center gap-2 sm:w-auto"><ShoppingBag size={15} /> Add to Cart</button>
+                  <>
+                    <button onClick={handleAddToCart} className="btn-luxury flex items-center justify-center gap-2 sm:w-auto"><ShoppingBag size={15} /> Add to Cart</button>
+                    <a
+                      href={waOrderHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackWhatsAppOrderClick(product.name)}
+                      className="btn-luxury bg-[#25D366] text-white flex items-center justify-center gap-2 sm:w-auto"
+                    >
+                      <MessageCircle size={15} /> Order on WhatsApp
+                    </a>
+                  </>
                 )}
                 <button onClick={() => { const ws = useWishlistStore.getState(); isInWishlist ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }} className={`btn-luxury-outline flex items-center justify-center gap-2 sm:w-auto ${isInWishlist ? "border-luxury-gold text-luxury-gold" : ""}`}>
                   <Heart size={15} fill={isInWishlist ? "#c9a96e" : "none"} /> {isInWishlist ? "Saved" : "Wishlist"}
@@ -158,6 +184,27 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Sticky mobile CTA bar — the primary action must never scroll away on mobile */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-luxury-sand px-4 py-3 flex items-center gap-3 safe-bottom">
+        <div className="shrink-0">
+          <p className="text-[15px] font-medium text-luxury-black leading-none">&#8377;{product.price.toLocaleString("en-IN")}</p>
+          <p className="text-[10px] text-luxury-taupe mt-0.5">Pay at your door</p>
+        </div>
+        {outOfStock ? (
+          <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="btn-luxury bg-[#25D366] text-white flex-1 flex items-center justify-center gap-2 py-3">
+            <MessageCircle size={15} /> Message Us
+          </a>
+        ) : (
+          <>
+            <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="w-12 shrink-0 border border-[#25D366] text-[#25D366] flex items-center justify-center py-3" aria-label="Order on WhatsApp">
+              <MessageCircle size={18} />
+            </a>
+            <button onClick={handleAddToCart} className="btn-luxury flex-1 flex items-center justify-center gap-2 py-3"><ShoppingBag size={15} /> Add to Cart</button>
+          </>
+        )}
+      </div>
+      <div className="lg:hidden h-16" />
     </div>
   );
 }
