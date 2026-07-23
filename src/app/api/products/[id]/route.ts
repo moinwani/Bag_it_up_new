@@ -49,7 +49,7 @@ export async function DELETE(
   const supabase = getSupabaseAdmin();
   const { id: recordId } = await params;
 
-  const { data: product } = await supabase.from("products").select("images").eq("id", recordId).single();
+  const { data: product } = await supabase.from("products").select("images, slug").eq("id", recordId).single();
   if (product?.images?.length) {
     try {
       const { extractKeyFromUrl, deleteFromR2 } = await import("@/lib/r2");
@@ -57,6 +57,14 @@ export async function DELETE(
         const key = extractKeyFromUrl(imgUrl);
         if (key) await deleteFromR2(key);
       }
+    } catch {}
+  }
+  // Belt-and-suspenders: sweep the whole products/<slug>/ prefix too, in case
+  // any upload never made it into (or fell out of) the saved images[] above.
+  if (product?.slug) {
+    try {
+      const { deleteR2Prefix } = await import("@/lib/r2");
+      await deleteR2Prefix(`products/${product.slug}/`);
     } catch {}
   }
 

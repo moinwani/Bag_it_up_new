@@ -1,4 +1,4 @@
-import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } from "@aws-sdk/client-s3";
 
 const accountId = process.env.R2_ACCOUNT_ID!;
 const accessKeyId = process.env.R2_ACCESS_KEY_ID!;
@@ -30,4 +30,34 @@ export async function deleteFromR2(key: string) {
       Key: key,
     })
   );
+}
+
+// R2/S3 has no real folders — a "folder" is just a shared key prefix, and
+// "deleting the folder" means deleting every object under that prefix.
+// Used to sweep a product's whole image folder on delete, catching any
+// stray uploads that never made it into (or fell out of) the saved images[].
+export async function deleteR2Prefix(prefix: string) {
+  if (!prefix) return;
+  let continuationToken: string | undefined;
+  do {
+    const list = await r2Client.send(
+      new ListObjectsV2Command({
+        Bucket: bucketName,
+        Prefix: prefix,
+        ContinuationToken: continuationToken,
+      })
+    );
+    const objects = (list.Contents || [])
+      .map((o) => (o.Key ? { Key: o.Key } : null))
+      .filter((o): o is { Key: string } => o !== null);
+    if (objects.length) {
+      await r2Client.send(
+        new DeleteObjectsCommand({
+          Bucket: bucketName,
+          Delete: { Objects: objects },
+        })
+      );
+    }
+    continuationToken = list.IsTruncated ? list.NextContinuationToken : undefined;
+  } while (continuationToken);
 }

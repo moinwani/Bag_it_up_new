@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import sharp from "sharp";
-import { r2Client, bucketName, r2PublicUrl } from "@/lib/r2";
+import { r2Client, bucketName, r2PublicUrl, extractKeyFromUrl, deleteFromR2 } from "@/lib/r2";
 import { requireAdmin } from "@/lib/admin-auth";
 
 const IMAGE_CONFIG = {
@@ -41,10 +41,21 @@ async function uploadToR2(key: string, buffer: Buffer, contentType: string) {
   );
 }
 
-function generateKey(folder: string): string {
+// Client-supplied folder (e.g. "products/<slug>") becomes part of the R2 key,
+// so sanitize each path segment rather than trusting it verbatim.
+function sanitizeFolder(folder: string): string {
+  const cleaned = folder
+    .split("/")
+    .map((seg) => seg.trim().toLowerCase().replace(/[^a-z0-9-_]+/g, "-").replace(/^-+|-+$/g, ""))
+    .filter(Boolean)
+    .join("/");
+  return cleaned || "products";
+}
+
+function generateKey(folder: string, ext: string = IMAGE_CONFIG.format): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);
-  return `${folder}/${timestamp}-${random}.${IMAGE_CONFIG.format}`;
+  return `${sanitizeFolder(folder)}/${timestamp}-${random}.${ext}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -80,7 +91,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ext = file.name.split(".").pop() || "bin";
-    const key = `${folder}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
+    const key = generateKey(folder, ext);
     await uploadToR2(key, inputBuffer, file.type);
     const url = r2PublicUrl ? `${r2PublicUrl}/${key}` : key;
 
@@ -90,6 +101,30 @@ export async function POST(request: NextRequest) {
       format: ext,
       message: "File uploaded",
     });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// Removes a single uploaded image immediately — used when an admin drops an
+// image from the form before the product is ever saved, so it doesn't sit in
+// R2 forever as an orphan (a saved product's images are cleaned up in bulk
+// when the product itself is deleted, see /api/products/[id]).
+export async function DELETE(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (!admin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 401 });
+  }
+
+  try {
+    const { url } = await request.json();
+    if (!url) return NextResponse.json({ error: "url is required" }, { status: 400 });
+
+    const key = extractKeyFromUrl(url);
+    if (!key) return NextResponse.json({ error: "Could not resolve key from url" }, { status: 400 });
+
+    await deleteFromR2(key);
+    return NextResponse.json({ message: "Deleted" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

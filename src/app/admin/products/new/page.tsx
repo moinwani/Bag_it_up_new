@@ -20,6 +20,9 @@ export default function NewProductPage() {
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Locked in on the first upload so every image for this product lands in
+  // the same R2 folder even if the name/slug is edited afterward.
+  const uploadFolderRef = useRef<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const target = e.target as HTMLInputElement;
@@ -40,10 +43,14 @@ export default function NewProductPage() {
     setUploading(true);
     const uploadedUrls: string[] = [];
 
+    if (!uploadFolderRef.current) {
+      uploadFolderRef.current = `products/${form.slug || `untitled-${Date.now()}`}`;
+    }
+
     for (const file of Array.from(files)) {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("folder", "products");
+      formData.append("folder", uploadFolderRef.current);
 
       try {
         const res = await fetch("/api/upload", {
@@ -64,7 +71,17 @@ export default function NewProductPage() {
   };
 
   const removeImage = (index: number) => {
+    const url = images[index];
     setImages(images.filter((_, i) => i !== index));
+    // Delete right away — this image was already uploaded to R2, and since
+    // the product hasn't been saved yet, nothing else will ever clean it up.
+    if (session) {
+      fetch("/api/upload", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ url }),
+      }).catch(() => {});
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
