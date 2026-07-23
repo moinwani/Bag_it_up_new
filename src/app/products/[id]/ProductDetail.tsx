@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle, Check } from "lucide-react";
+import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle, Check, X, ZoomIn } from "lucide-react";
 import { useCartStore, useWishlistStore } from "@/lib/store";
 import { trackViewItem, trackWhatsAppOrderClick } from "@/lib/analytics";
 import { whatsappUrl } from "@/lib/contact";
@@ -27,6 +27,9 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
   const [quantity, setQuantity] = useState(1);
   const [crossSell, setCrossSell] = useState<CrossSellItem[]>([]);
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [imgZoomed, setImgZoomed] = useState(false);
+  const lastTapRef = useRef(0);
   const addItem = useCartStore((s) => s.addItem);
   const wishlistItems = useWishlistStore((s) => s.items);
   const isInWishlist = product ? wishlistItems.includes(product._id || product.id) : false;
@@ -61,6 +64,25 @@ export default function ProductDetail({ slug }: { slug: string }) {
       .catch(() => setCrossSell([]));
   }, [product?.category, product?._id, product?.id]);
 
+  useEffect(() => {
+    document.body.style.overflow = zoomOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [zoomOpen]);
+
+  // Zoom substitutes for touch — the #1 online fashion anxiety, per DESIGN.md.
+  // Double-tap toggles a 2x view; while zoomed, the image overflows its
+  // container so native touch/scroll panning takes you around it — simpler
+  // and more reliable than hand-rolled pinch-gesture math.
+  const handleImageTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 300) {
+      setImgZoomed((z) => !z);
+      lastTapRef.current = 0;
+    } else {
+      lastTapRef.current = now;
+    }
+  };
+
   if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="w-7 h-7 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" /></div>;
 
   if (!product) return (
@@ -93,8 +115,15 @@ export default function ProductDetail({ slug }: { slug: string }) {
           <div>
             <div className="relative overflow-hidden aspect-[3/4] mb-3 sm:mb-4 group">
               {product.images[selectedImage] && (
-                <Image src={product.images[selectedImage]} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" priority />
+                <button onClick={() => setZoomOpen(true)} className="absolute inset-0 w-full h-full" aria-label="Zoom in on image">
+                  <Image src={product.images[selectedImage]} alt={product.name} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" priority />
+                </button>
               )}
+              {/* Always visible (not hover-gated) — this is the touch substitute for
+                  inspecting fabric/stitching close-up, the #1 online fashion anxiety. */}
+              <div className="absolute bottom-3 right-3 z-10 pointer-events-none w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow-md">
+                <ZoomIn size={15} className="text-luxury-black" />
+              </div>
               <button onClick={() => setSelectedImage(prev => prev === 0 ? product.images.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"><ChevronLeft size={16} /></button>
               <button onClick={() => setSelectedImage(prev => prev === product.images.length - 1 ? 0 : prev + 1)} className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"><ChevronRight size={16} /></button>
             </div>
@@ -250,6 +279,36 @@ export default function ProductDetail({ slug }: { slug: string }) {
         )}
       </div>
       <div className="lg:hidden h-16" />
+
+      {/* Full-screen zoom. Double-tap toggles 2x; while zoomed the image
+          overflows a scrollable container, so native touch/scroll panning
+          moves you around it — not a hand-rolled two-finger pinch gesture,
+          but it delivers the same job: let her see the stitching up close. */}
+      <AnimatePresence>
+        {zoomOpen && product.images[selectedImage] && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-black/95 flex flex-col"
+          >
+            <div className="flex items-center justify-between p-4 shrink-0">
+              <p className="text-white/60 text-[12px]">{imgZoomed ? "Double-tap to zoom out" : "Double-tap to zoom in"}</p>
+              <button onClick={() => { setZoomOpen(false); setImgZoomed(false); }} className="w-9 h-9 flex items-center justify-center text-white" aria-label="Close">
+                <X size={22} />
+              </button>
+            </div>
+            <div className={`flex-1 ${imgZoomed ? "overflow-auto" : "overflow-hidden"} flex items-center justify-center`}>
+              <div
+                onClick={handleImageTap}
+                className={`relative shrink-0 transition-[width,height] duration-300 ${imgZoomed ? "w-[200%] h-[200%]" : "w-full h-full"}`}
+              >
+                <Image src={product.images[selectedImage]} alt={product.name} fill sizes="100vw" className="object-contain" />
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
