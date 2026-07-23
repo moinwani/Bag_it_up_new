@@ -11,7 +11,12 @@ const IMAGE_CONFIG = {
 };
 
 async function processImage(buffer: Buffer): Promise<Buffer> {
-  let pipeline = sharp(buffer);
+  // Phone photos store pixels in the sensor's raw orientation plus an EXIF
+  // tag saying how to display them upright. .rotate() with no args reads
+  // that tag, physically rotates the pixels to match, and discards the tag
+  // — without it, resize() operates on the raw (often sideways) pixels and
+  // the tag is lost on save, so the output comes out rotated.
+  let pipeline = sharp(buffer).rotate();
   const metadata = await pipeline.metadata();
 
   if (metadata.width && metadata.width > IMAGE_CONFIG.maxWidth) {
