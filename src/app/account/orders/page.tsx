@@ -84,7 +84,7 @@ export default function OrdersPage() {
                       <td className="py-3 sm:py-4 px-4 sm:px-6 text-luxury-taupe text-[12px] sm:text-sm">{order.items?.length || 0}</td>
                       <td className="py-3 sm:py-4 px-4 sm:px-6">
                         <span className={`text-[10px] sm:text-xs px-2 py-1 font-medium ${
-                          order.status === "delivered" ? "bg-green-50 text-green-700" :
+                          order.status === "delivered" ? "bg-luxury-sage/10 text-luxury-sage" :
                           order.status === "processing" ? "bg-blue-50 text-blue-700" :
                           order.status === "shipped" ? "bg-amber-50 text-amber-700" : "bg-gray-100 text-gray-600"
                         }`}>{order.status}</span>

@@ -74,14 +74,14 @@ export default function CartPage() {
               <div className="mb-5 sm:mb-6">
                 {shipping > 0 ? (
                   <p className="text-[12px] sm:text-[13px] text-luxury-black mb-2">
-                    Add <span className="font-medium">&#8377;{(FREE_DELIVERY_THRESHOLD - subtotal).toLocaleString("en-IN")}</span> more for <span className="font-medium text-green-700">FREE delivery</span>
+                    Add <span className="font-medium">&#8377;{(FREE_DELIVERY_THRESHOLD - subtotal).toLocaleString("en-IN")}</span> more for <span className="font-medium text-luxury-sage">FREE delivery</span>
                   </p>
                 ) : (
-                  <p className="text-[12px] sm:text-[13px] text-green-700 mb-2 flex items-center gap-1.5"><Truck size={13} /> You&rsquo;ve unlocked FREE delivery</p>
+                  <p className="text-[12px] sm:text-[13px] text-luxury-sage mb-2 flex items-center gap-1.5"><Truck size={13} /> You&rsquo;ve unlocked FREE delivery</p>
                 )}
                 <div className="h-1.5 bg-luxury-sand/60 rounded-full overflow-hidden">
                   <motion.div
-                    className={`h-full rounded-full ${shipping === 0 ? "bg-green-600" : "bg-luxury-gold"}`}
+                    className={`h-full rounded-full ${shipping === 0 ? "bg-luxury-sage" : "bg-luxury-gold"}`}
                     initial={false}
                     animate={{ width: `${Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100)}%` }}
                     transition={{ duration: 0.4 }}
@@ -90,13 +90,13 @@ export default function CartPage() {
               </div>
               <div className="space-y-3 sm:space-y-4 mb-5 sm:mb-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span className="text-luxury-black font-medium">&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe flex items-center gap-1.5"><Truck size={13} /> Delivery</span><span className="text-luxury-black">{shipping === 0 ? <span className="text-green-700">Free</span> : <>&#8377;{shipping}</>}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe flex items-center gap-1.5"><Truck size={13} /> Delivery</span><span className="text-luxury-black">{shipping === 0 ? <span className="text-luxury-sage">Free</span> : <>&#8377;{shipping}</>}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-4 mb-6 sm:mb-8">
                 <div className="flex justify-between"><span className="text-base font-medium text-luxury-black">Total</span><span className="text-base sm:text-lg font-medium text-luxury-black">&#8377;{total.toLocaleString("en-IN")}</span></div>
                 <p className="text-[11px] sm:text-xs text-luxury-taupe mt-1">Incl. of all taxes</p>
               </div>
-              <Link href="/checkout" className="btn-luxury w-full text-center block">Proceed to Checkout</Link>
+              <Link href="/checkout" className="btn-luxury w-full text-center block">Get My Order</Link>
               <p className="text-[11px] sm:text-xs text-luxury-taupe text-center mt-3 sm:mt-4">FREE delivery in Srinagar on orders &#8377;{FREE_DELIVERY_THRESHOLD.toLocaleString("en-IN")}+</p>
             </div>
           </div>

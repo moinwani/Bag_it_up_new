@@ -272,8 +272,9 @@ export default function CheckoutPage() {
                 {orderError && <p className="mt-6 sm:mt-8 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-[13px] sm:text-sm">{orderError}</p>}
                 <div className="flex gap-3 sm:gap-4 mt-6 sm:mt-8">
                   <button onClick={() => setStep(2)} disabled={placingOrder} className="btn-luxury-outline sm:w-auto disabled:opacity-50">Back</button>
-                  <button onClick={handlePlaceOrder} disabled={placingOrder} className="btn-luxury bg-luxury-gold text-luxury-black active:bg-luxury-gold-dark sm:w-auto disabled:opacity-50">{placingOrder ? "Placing Order…" : <>Place Order — &#8377;{total.toLocaleString("en-IN")}</>}</button>
+                  <button onClick={handlePlaceOrder} disabled={placingOrder} className="btn-luxury sm:w-auto disabled:opacity-50">{placingOrder ? "Placing My Order…" : "Place My Order — Pay at My Door"}</button>
                 </div>
+                <p className="text-[12px] text-luxury-taupe mt-3">No advance payment · Pay cash or UPI when it arrives. Questions? WhatsApp us: {PHONE_DISPLAY}.</p>
               </motion.div>
             )}
           </div>
@@ -288,7 +289,7 @@ export default function CheckoutPage() {
               </div>
               <div className="space-y-2.5 sm:space-y-3 pt-4 sm:pt-6">
                 <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">Subtotal</span><span>&#8377;{subtotal.toLocaleString("en-IN")}</span></div>
-                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">{deliveryMethod === "pickup" ? "Shop Pickup" : "Delivery"}</span><span>{shipping === 0 ? <span className="text-green-700">Free</span> : `₹${shipping}`}</span></div>
+                <div className="flex justify-between text-[13px] sm:text-sm"><span className="text-luxury-taupe">{deliveryMethod === "pickup" ? "Shop Pickup" : "Delivery"}</span><span>{shipping === 0 ? <span className="text-luxury-sage">Free</span> : `₹${shipping}`}</span></div>
               </div>
               <div className="border-t border-luxury-sand pt-3 sm:pt-4 mt-3 sm:mt-4">
                 <div className="flex justify-between"><span className="font-medium">Total</span><span className="font-medium text-base sm:text-lg">&#8377;{total.toLocaleString("en-IN")}</span></div>
