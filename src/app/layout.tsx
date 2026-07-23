@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { AuthProvider } from "@/lib/auth-context";
 import { AnalyticsScripts } from "@/components/AnalyticsScripts";
 import { FavouriteToast } from "@/components/FavouriteToast";
+import { SwipeNavigation } from "@/components/SwipeNavigation";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -68,6 +69,7 @@ export default function RootLayout({
           <main className="flex-1">{children}</main>
           <Footer />
           <FavouriteToast />
+          <SwipeNavigation />
         </AuthProvider>
       </body>
     </html>
