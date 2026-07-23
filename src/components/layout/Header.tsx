@@ -109,6 +109,7 @@ export function Header() {
 
               <Link
                 href="/account/wishlist"
+                aria-label="My Favourites"
                 className={`hidden sm:block p-1.5 sm:p-2 transition-colors relative ${textColor} hover:text-luxury-gold`}
               >
                 <Heart size={19} strokeWidth={1.5} />
@@ -232,7 +233,7 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex items-center gap-3 text-sm text-luxury-taupe hover:text-luxury-black transition-colors"
                   >
-                    <Heart size={18} strokeWidth={1.5} /> Wishlist
+                    <Heart size={18} strokeWidth={1.5} /> My Favourites
                     {wishlistCount > 0 && (
                       <span className="text-luxury-gold text-xs">({wishlistCount})</span>
                     )}

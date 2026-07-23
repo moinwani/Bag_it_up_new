@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle, Check, X, ZoomIn } from "lucide-react";
-import { useCartStore, useWishlistStore } from "@/lib/store";
+import { ShoppingBag, Minus, Plus, ChevronLeft, ChevronRight, Truck, Wallet, MapPin, MessageCircle, Check, X, ZoomIn } from "lucide-react";
+import { useCartStore } from "@/lib/store";
+import { FavouriteHeart } from "@/components/FavouriteHeart";
 import { trackViewItem, trackWhatsAppOrderClick } from "@/lib/analytics";
 import { whatsappUrl } from "@/lib/contact";
 
@@ -31,8 +32,6 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const [imgZoomed, setImgZoomed] = useState(false);
   const lastTapRef = useRef(0);
   const addItem = useCartStore((s) => s.addItem);
-  const wishlistItems = useWishlistStore((s) => s.items);
-  const isInWishlist = product ? wishlistItems.includes(product._id || product.id) : false;
 
   useEffect(() => {
     setLoading(true);
@@ -181,9 +180,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
                   duplicate the CTA on a small screen. Terracotta stays the one
                   filled action color; WhatsApp is a secondary outline next to it. */}
               <div className="hidden lg:flex gap-3 sm:gap-4 mb-3">
-                <button onClick={() => { const ws = useWishlistStore.getState(); isInWishlist ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }} className="w-12 h-12 shrink-0 rounded-full border border-luxury-sand flex items-center justify-center active:border-luxury-gold transition-colors" aria-label="Save to My Favourites">
-                  <Heart size={18} fill={isInWishlist ? "#b8934a" : "none"} className={isInWishlist ? "text-luxury-gold" : "text-luxury-black"} />
-                </button>
+                <FavouriteHeart productId={product._id || product.id} size={18} className="w-12 h-12 shrink-0 rounded-full border border-luxury-sand flex items-center justify-center" />
                 {outOfStock ? (
                   <a
                     href={whatsappUrl(`Hi! Is "${product.name}" available? I'd like to order it.`)}
@@ -262,9 +259,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
           <p className="text-[15px] font-medium text-luxury-black leading-none">&#8377;{product.price.toLocaleString("en-IN")}</p>
           <p className="text-[10px] text-luxury-taupe mt-0.5">Pay at your door</p>
         </div>
-        <button onClick={() => { const ws = useWishlistStore.getState(); isInWishlist ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }} className="w-11 h-11 shrink-0 rounded-full border border-luxury-sand flex items-center justify-center active:border-luxury-gold transition-colors" aria-label="Save to My Favourites">
-          <Heart size={17} fill={isInWishlist ? "#b8934a" : "none"} className={isInWishlist ? "text-luxury-gold" : "text-luxury-black"} />
-        </button>
+        <FavouriteHeart productId={product._id || product.id} size={17} className="w-11 h-11 shrink-0 rounded-full border border-luxury-sand flex items-center justify-center" />
         {outOfStock ? (
           <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="btn-luxury bg-luxury-wa-green text-white flex-1 flex items-center justify-center gap-2 py-3">
             <MessageCircle size={15} /> Message Us

@@ -79,15 +79,22 @@ export const useCartStore = create<CartStore>()(
 
 interface WishlistStore {
   items: string[];
+  toast: string | null;
   addItem: (productId: string) => void;
   removeItem: (productId: string) => void;
   isInWishlist: (productId: string) => boolean;
+  // Single entry point for every heart tap sitewide — toggles membership and
+  // surfaces the save toast, so the micro-delight is consistent no matter
+  // which card/page the tap happened on.
+  toggleFavourite: (productId: string) => void;
+  clearToast: () => void;
 }
 
 export const useWishlistStore = create<WishlistStore>()(
   persist(
     (set, get) => ({
       items: [],
+      toast: null,
       addItem: (productId) => {
         if (!get().items.includes(productId)) {
           set({ items: [...get().items, productId] });
@@ -97,8 +104,17 @@ export const useWishlistStore = create<WishlistStore>()(
         set({ items: get().items.filter((id) => id !== productId) });
       },
       isInWishlist: (productId) => get().items.includes(productId),
+      toggleFavourite: (productId) => {
+        if (get().items.includes(productId)) {
+          get().removeItem(productId);
+        } else {
+          get().addItem(productId);
+          set({ toast: "Saved to your favourites ♡" });
+        }
+      },
+      clearToast: () => set({ toast: null }),
     }),
-    { name: "bagitup-wishlist" }
+    { name: "bagitup-wishlist", partialize: (state) => ({ items: state.items }) }
   )
 );
 
