@@ -16,12 +16,17 @@ interface Product {
   colors: string[]; stock: number; rating: number; reviewCount: number;
 }
 
+interface CrossSellItem {
+  _id: string; id: string; name: string; price: number; images: string[]; slug: string;
+}
+
 export default function ProductDetail({ slug }: { slug: string }) {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedColor, setSelectedColor] = useState<string | undefined>(undefined);
   const [quantity, setQuantity] = useState(1);
+  const [crossSell, setCrossSell] = useState<CrossSellItem[]>([]);
   const addItem = useCartStore((s) => s.addItem);
   const wishlistItems = useWishlistStore((s) => s.items);
   const isInWishlist = product ? wishlistItems.includes(product._id || product.id) : false;
@@ -40,6 +45,21 @@ export default function ProductDetail({ slug }: { slug: string }) {
       })
       .catch(() => setLoading(false));
   }, [slug]);
+
+  // "Pairs well with" — CLAUDE.md/DESIGN.md both call for this cross-sell row.
+  // Same-category products, current one excluded; section stays hidden if empty
+  // rather than show an awkward "nothing to pair" state.
+  useEffect(() => {
+    if (!product?.category) { setCrossSell([]); return; }
+    const currentId = product._id || product.id;
+    fetch(`/api/products?category=${encodeURIComponent(product.category)}&limit=4`)
+      .then((r) => r.json())
+      .then((d) => {
+        const items: CrossSellItem[] = (d.products || []).filter((p: CrossSellItem) => (p._id || p.id) !== currentId);
+        setCrossSell(items.slice(0, 3));
+      })
+      .catch(() => setCrossSell([]));
+  }, [product?.category, product?._id, product?.id]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="w-7 h-7 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" /></div>;
 
@@ -183,6 +203,23 @@ export default function ProductDetail({ slug }: { slug: string }) {
                   <div><span className="text-luxury-taupe">Stock</span><p className={`mt-0.5 ${product.stock > 0 ? "text-luxury-sage" : "text-red-600"}`}>{product.stock > 0 ? `In Stock (${product.stock})` : "Out of Stock"}</p></div>
                 </div>
               </div>
+
+              {crossSell.length > 0 && (
+                <div className="border-t border-luxury-sand pt-6 sm:pt-8 mt-6 sm:mt-8">
+                  <h3 className="text-[10px] sm:text-xs tracking-[0.15em] uppercase font-medium text-luxury-black mb-3 sm:mb-4">Pairs Well With</h3>
+                  <div className="grid grid-cols-3 gap-3 sm:gap-4">
+                    {crossSell.map((item) => (
+                      <Link key={item._id || item.id} href={`/products/${item.slug}`} className="group/cross">
+                        <div className="relative aspect-square overflow-hidden mb-2 bg-luxury-beige">
+                          {item.images?.[0] && <Image src={item.images[0]} alt={item.name} fill sizes="150px" className="object-cover transition-transform duration-500 group-hover/cross:scale-105" />}
+                        </div>
+                        <p className="text-[11px] sm:text-[12px] text-luxury-black leading-tight line-clamp-2">{item.name}</p>
+                        <p className="text-[11px] sm:text-[12px] text-luxury-taupe mt-0.5">&#8377;{item.price.toLocaleString("en-IN")}</p>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </motion.div>
           </div>
         </div>
