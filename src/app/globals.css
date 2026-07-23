@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-luxury-black: #0a0a0a;
-  --color-luxury-cream: #fdfbf7;
+  /* DESIGN.md palette: cream/ink base, gold is accent/border ONLY (never a
+     CTA), terracotta is the one action color sitewide, sage = positive
+     states, wa-green = WhatsApp CTAs only. */
+  --color-luxury-black: #1a1714; /* ink */
+  --color-luxury-cream: #faf7f2; /* cream */
   --color-luxury-beige: #f5f0eb;
-  --color-luxury-gold: #c9a96e;
-  --color-luxury-gold-light: #d4b87a;
-  --color-luxury-gold-dark: #b8944f;
+  --color-luxury-gold: #b8934a;
+  --color-luxury-gold-light: #c9a968;
+  --color-luxury-gold-dark: #96702e;
+  --color-luxury-terracotta: #c1502e;
+  --color-luxury-terracotta-dark: #a5401f;
+  --color-luxury-sage: #6b7f5e;
+  --color-luxury-wa-green: #25d366;
   --color-luxury-taupe: #8b7d6b;
-  --color-luxury-charcoal: #1a1a1a;
+  --color-luxury-charcoal: #1a1714;
   --color-luxury-sand: #e8e0d5;
   --color-luxury-ivory: #fafaf8;
   --color-luxury-rose: #e8d5d0;
@@ -19,7 +26,7 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c9a96e #1a1a1a;
+  scrollbar-color: #b8934a #1a1714;
 }
 
 html {
@@ -28,8 +35,8 @@ html {
 }
 
 body {
-  background: #fdfbf7;
-  color: #0a0a0a;
+  background: #faf7f2;
+  color: #1a1714;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -38,7 +45,7 @@ body {
 }
 
 ::selection {
-  background: #c9a96e;
+  background: #b8934a;
   color: #fff;
 }
 
@@ -47,22 +54,22 @@ body {
 }
 
 .luxury-gradient {
-  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #2a2a2a 100%);
+  background: linear-gradient(135deg, #1a1714 0%, #262019 50%, #332a20 100%);
 }
 
 .luxury-gold-gradient {
-  background: linear-gradient(135deg, #c9a96e 0%, #d4b87a 50%, #b8944f 100%);
+  background: linear-gradient(135deg, #b8934a 0%, #c9a968 50%, #96702e 100%);
 }
 
 .luxury-text-gradient {
-  background: linear-gradient(135deg, #c9a96e 0%, #d4b87a 40%, #e8d5b0 100%);
+  background: linear-gradient(135deg, #b8934a 0%, #c9a968 40%, #ddc189 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .luxury-border {
-  border: 1px solid rgba(201, 169, 110, 0.2);
+  border: 1px solid rgba(184, 147, 74, 0.2);
 }
 
 .luxury-shadow {
@@ -86,15 +93,18 @@ body {
   }
 }
 
+/* Primary CTA: terracotta is the one action color sitewide — it must mean
+   exactly one thing: "this moves you forward." Never gold (low contrast,
+   and gold is reserved for accents/borders only). */
 .btn-luxury {
-  background: #0a0a0a;
-  color: #fdfbf7;
+  background: #c1502e;
+  color: #fff;
   padding: 14px 36px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  transition: all 0.3s ease;
+  letter-spacing: 0.08em;
+  border-radius: 12px;
+  transition: background-color 0.2s ease, transform 0.15s ease;
   border: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -105,7 +115,7 @@ body {
 @media (max-width: 640px) {
   .btn-luxury {
     padding: 14px 28px;
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     width: 100%;
     text-align: center;
     justify-content: center;
@@ -114,26 +124,25 @@ body {
 
 @media (hover: hover) {
   .btn-luxury:hover {
-    background: #c9a96e;
-    color: #0a0a0a;
+    background: #a5401f;
   }
 }
 
 .btn-luxury:active {
-  background: #b8944f;
-  color: #0a0a0a;
+  background: #a5401f;
+  transform: scale(0.98);
 }
 
 .btn-luxury-outline {
   background: transparent;
-  color: #0a0a0a;
+  color: #1a1714;
   padding: 14px 36px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  transition: all 0.3s ease;
-  border: 1px solid #0a0a0a;
+  letter-spacing: 0.08em;
+  border-radius: 12px;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  border: 1px solid #1a1714;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -143,7 +152,7 @@ body {
 @media (max-width: 640px) {
   .btn-luxury-outline {
     padding: 14px 28px;
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     width: 100%;
     text-align: center;
     justify-content: center;
@@ -152,14 +161,15 @@ body {
 
 @media (hover: hover) {
   .btn-luxury-outline:hover {
-    background: #0a0a0a;
-    color: #fdfbf7;
+    background: #1a1714;
+    color: #faf7f2;
   }
 }
 
 .btn-luxury-outline:active {
-  background: #0a0a0a;
-  color: #fdfbf7;
+  background: #1a1714;
+  color: #faf7f2;
+  transform: scale(0.98);
 }
 
 @keyframes fadeInUp {

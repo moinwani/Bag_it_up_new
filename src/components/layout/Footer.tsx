@@ -34,7 +34,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackWhatsAppOrderClick()}
-                className="inline-flex items-center gap-2 bg-[#25D366] text-white text-[13px] font-medium px-4 py-2.5"
+                className="inline-flex items-center gap-2 bg-luxury-wa-green text-white text-[13px] font-medium px-4 py-2.5 rounded-xl"
               >
                 <MessageCircle size={16} /> WhatsApp Us
               </a>

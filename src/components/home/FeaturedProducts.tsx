@@ -68,7 +68,7 @@ export function FeaturedProducts() {
                     className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"
                     aria-label="Wishlist"
                   >
-                    <Heart size={15} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#c9a96e" : "none"} className={wishlistItems.includes(product._id || product.id) ? "text-luxury-gold" : ""} />
+                    <Heart size={15} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} className={wishlistItems.includes(product._id || product.id) ? "text-luxury-gold" : ""} />
                   </button>
                   <button
                     onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1, stock: product.stock })}

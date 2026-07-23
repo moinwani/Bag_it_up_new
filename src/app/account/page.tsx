@@ -95,7 +95,7 @@ export default function AccountPage() {
                         <td className="py-4 text-luxury-taupe">{order.date}</td>
                         <td className="py-4">
                           <span className={`text-xs px-2 py-1 ${
-                            order.status === "Delivered" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                            order.status === "Delivered" ? "bg-luxury-sage/10 text-luxury-sage" : "bg-amber-50 text-amber-700"
                           }`}>{order.status}</span>
                         </td>
                         <td className="py-4 text-right text-luxury-black">{order.total}</td>

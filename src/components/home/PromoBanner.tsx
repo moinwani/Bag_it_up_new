@@ -49,7 +49,7 @@ export function PromoBanner() {
             <span className="text-luxury-gold text-[11px] sm:text-xs tracking-[0.3em] uppercase font-medium mb-3 sm:mb-4 block">Limited Edition</span>
             <h2 className="font-serif text-[2rem] sm:text-4xl md:text-5xl text-white mb-4 sm:mb-6 leading-[1.1]">{title}</h2>
             <p className="text-white/45 text-[14px] sm:text-base leading-relaxed mb-6 sm:mb-8">{subtitle}</p>
-            <Link href={link} className="btn-luxury bg-luxury-gold text-luxury-black active:bg-luxury-gold-dark sm:w-auto inline-flex items-center justify-center gap-2">
+            <Link href={link} className="btn-luxury sm:w-auto inline-flex items-center justify-center gap-2">
               Discover More <ArrowRight size={16} />
             </Link>
           </motion.div>

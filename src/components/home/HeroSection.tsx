@@ -87,7 +87,7 @@ export function HeroSection() {
           transition={{ duration: 0.5, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
           className="flex flex-col sm:flex-row gap-3 sm:gap-4"
         >
-          <Link href={link} className="btn-luxury bg-luxury-gold text-luxury-black active:bg-luxury-gold-dark sm:w-auto inline-flex items-center justify-center gap-2">
+          <Link href={link} className="btn-luxury sm:w-auto inline-flex items-center justify-center gap-2">
             Explore Collection <ArrowRight size={16} />
           </Link>
           <Link
