@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { ArrowLeft, Lock, Check } from "lucide-react";
+import { ArrowLeft, Lock, Check, Truck, Store, MessageCircle } from "lucide-react";
 import { useCartStore } from "@/lib/store";
 import { useAuth } from "@/lib/auth-context";
 import { deliveryFeeFor } from "@/lib/delivery";
-import { PHONE_TEL, PHONE_DISPLAY } from "@/lib/contact";
+import { PHONE_TEL, PHONE_DISPLAY, whatsappUrl } from "@/lib/contact";
 import { trackBeginCheckout, trackPurchase, AnalyticsItem } from "@/lib/analytics";
 
 const toAnalyticsItems = (items: { productId: string; name: string; price: number; quantity: number; color?: string }[]): AnalyticsItem[] =>
@@ -28,7 +28,8 @@ export default function CheckoutPage() {
   const [razorpayLoaded, setRazorpayLoaded] = useState(false);
 
   const subtotal = totalPrice();
-  const shipping = deliveryMethod === "pickup" ? 0 : deliveryFeeFor(subtotal);
+  const homeDeliveryFee = deliveryFeeFor(subtotal);
+  const shipping = deliveryMethod === "pickup" ? 0 : homeDeliveryFee;
   const total = subtotal + shipping;
 
   // Fire begin_checkout once per checkout visit (not on the empty-cart screen).
@@ -83,6 +84,17 @@ export default function CheckoutPage() {
     else if (!/^\d{6}$/.test(pin)) e.zipCode = "Please enter a 6-digit PIN code";
     else if (!pin.startsWith("190")) e.zipCode = "We currently deliver within Srinagar (PIN 190xxx). Coming to more cities soon!";
     return e;
+  };
+
+  // Inline validation on blur — she should never reach the button and fail.
+  const validateField = (name: string) => {
+    const all = validateForm();
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (all[name]) next[name] = all[name];
+      else delete next[name];
+      return next;
+    });
   };
 
   const handleContinueToPayment = () => {
@@ -147,19 +159,41 @@ export default function CheckoutPage() {
   };
 
   if (orderPlaced) {
+    const nextSteps = deliveryMethod === "pickup"
+      ? ["We'll call to confirm", "We'll set your bag aside", "Collect anytime in the next 3 days"]
+      : ["We'll call to confirm", "We pack your bag", "At your door today or tomorrow"];
     return (
-      <div className="min-h-screen bg-luxury-cream flex items-center justify-center px-5">
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-md py-12">
+      <div className="min-h-screen bg-luxury-cream flex items-center justify-center px-5 py-12">
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-md">
           <div className="w-16 h-16 sm:w-20 sm:h-20 bg-luxury-gold/10 rounded-full flex items-center justify-center mx-auto mb-6 sm:mb-8"><Check size={32} className="text-luxury-gold" /></div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-luxury-black mb-3">Order Confirmed</h1>
-          <p className="text-luxury-taupe text-[14px] mb-3">Thank you for your purchase.</p>
-          <p className="text-[13px] text-luxury-black mb-6 sm:mb-8">Order: <span className="font-medium tracking-wider">{orderNumber}</span></p>
+          <h1 className="font-serif text-2xl sm:text-3xl text-luxury-black mb-2">Shukriya, {formData.firstName}!</h1>
+          <p className="text-luxury-taupe text-[14px] mb-6">Your order is confirmed.</p>
+          <p className="font-serif text-3xl sm:text-4xl text-luxury-black tracking-wider mb-8 sm:mb-10">{orderNumber}</p>
+
+          <div className="text-left bg-white luxury-card p-5 sm:p-6 mb-6 sm:mb-8">
+            {nextSteps.map((s, i) => (
+              <div key={s} className="flex items-start gap-3 py-2">
+                <span className="w-6 h-6 shrink-0 rounded-full bg-luxury-beige text-luxury-black text-[11px] font-medium flex items-center justify-center">{i + 1}</span>
+                <p className="text-[13px] sm:text-sm text-luxury-black pt-0.5">{s}</p>
+              </div>
+            ))}
+          </div>
+
           {deliveryMethod === "pickup" && (
-            <p className="text-[13px] text-luxury-taupe bg-luxury-beige/60 border border-luxury-sand px-4 py-3 mb-6 sm:mb-8 leading-relaxed">
+            <p className="text-[13px] text-luxury-taupe bg-luxury-beige/60 border border-luxury-sand px-4 py-3 mb-6 sm:mb-8 leading-relaxed text-left">
               We&rsquo;ll hold your order for 3 days at our shop in Lalbazar, near Eves Garden School, Srinagar. Pay when you collect (cash or UPI).
             </p>
           )}
-          <Link href="/" className="btn-luxury inline-block sm:w-auto">Return to Home</Link>
+
+          <a
+            href={whatsappUrl(`Hi! My order number is ${orderNumber}. Saving this to track it.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-luxury-outline border-luxury-wa-green text-luxury-wa-green inline-flex items-center justify-center gap-2 sm:w-auto mb-3"
+          >
+            <MessageCircle size={15} /> Save Order on WhatsApp
+          </a>
+          <Link href="/" className="btn-luxury block sm:inline-block sm:w-auto">Return to Home</Link>
         </motion.div>
       </div>
     );
@@ -192,14 +226,18 @@ export default function CheckoutPage() {
                 <h2 className="font-serif text-xl sm:text-2xl text-luxury-black mb-5 sm:mb-8">{deliveryMethod === "pickup" ? "Your Details" : "Shipping Address"}</h2>
                 <div className="space-y-3 mb-5 sm:mb-8">
                   {([
-                    { v: "delivery" as const, l: "Home Delivery", d: "To your door in Srinagar" },
-                    { v: "pickup" as const, l: "Pickup from our shop — FREE", d: "Lalbazar, near Eves Garden School, Srinagar" },
+                    { v: "delivery" as const, l: "Home Delivery", d: "To your door in Srinagar", icon: Truck, fee: homeDeliveryFee === 0 ? "FREE" : `₹${homeDeliveryFee}` },
+                    { v: "pickup" as const, l: "Pickup from our shop", d: "Lalbazar, near Eves Garden School, Srinagar", icon: Store, fee: "FREE" },
                   ]).map((m) => (
                     <label key={m.v} className={`flex items-start gap-3 p-4 border cursor-pointer transition-all ${deliveryMethod === m.v ? "border-luxury-gold bg-luxury-beige/50" : "border-luxury-sand active:border-luxury-black"}`}>
                       <input type="radio" name="deliveryMethod" value={m.v} checked={deliveryMethod === m.v} onChange={() => setDeliveryMethod(m.v)} className="accent-luxury-gold mt-0.5" />
-                      <span>
-                        <span className="block text-[14px] sm:text-sm text-luxury-black font-medium">{m.l}</span>
-                        <span className="block text-[12px] sm:text-xs text-luxury-taupe mt-0.5">{m.d}</span>
+                      <m.icon size={18} className="text-luxury-taupe mt-0.5 shrink-0" strokeWidth={1.5} />
+                      <span className="flex-1 flex items-start justify-between gap-2">
+                        <span>
+                          <span className="block text-[14px] sm:text-sm text-luxury-black font-medium">{m.l}</span>
+                          <span className="block text-[12px] sm:text-xs text-luxury-taupe mt-0.5">{m.d}</span>
+                        </span>
+                        <span className={`text-[12px] sm:text-sm font-medium shrink-0 ${m.fee === "FREE" ? "text-luxury-sage" : "text-luxury-black"}`}>{m.fee}</span>
                       </span>
                     </label>
                   ))}
@@ -211,20 +249,20 @@ export default function CheckoutPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   {[{ n: "firstName", l: "First Name" }, { n: "lastName", l: "Last Name" }].map((f) => (
-                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
+                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} onBlur={() => validateField(f.n)} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
                   {[{ n: "email", l: deliveryMethod === "pickup" ? "Email (Optional)" : "Email", t: "email" }, { n: "phone", l: "Phone", t: "tel" }].map((f) => (
-                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type={f.t} name={f.n} value={(formData as any)[f.n]} onChange={handleChange} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
+                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type={f.t} inputMode={f.n === "phone" ? "tel" : undefined} name={f.n} value={(formData as any)[f.n]} onChange={handleChange} onBlur={() => validateField(f.n)} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
                 {deliveryMethod === "delivery" && (<>
-                <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Street / House Address</label><input type="text" name="street" value={formData.street} onChange={handleChange} className={inputClass("street")} required />{fieldError("street")}</div>
-                <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Landmark</label><input type="text" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="e.g. near Eves Garden School" className={inputClass("landmark")} required />{fieldError("landmark")}</div>
+                <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Street / House Address</label><input type="text" name="street" value={formData.street} onChange={handleChange} onBlur={() => validateField("street")} className={inputClass("street")} required />{fieldError("street")}</div>
+                <div className="mt-3 sm:mt-4"><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">Landmark</label><input type="text" name="landmark" value={formData.landmark} onChange={handleChange} onBlur={() => validateField("landmark")} placeholder="e.g. near Eves Garden School" className={inputClass("landmark")} required />{fieldError("landmark")}</div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-3 sm:mt-4">
                   {[{ n: "city", l: "City" }, { n: "state", l: "State" }, { n: "zipCode", l: "PIN Code" }].map((f) => (
-                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} inputMode={f.n === "zipCode" ? "numeric" : undefined} maxLength={f.n === "zipCode" ? 6 : undefined} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
+                    <div key={f.n}><label className="block text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5 sm:mb-2">{f.l}</label><input type="text" name={f.n} value={(formData as any)[f.n]} onChange={handleChange} onBlur={() => validateField(f.n)} inputMode={f.n === "zipCode" ? "numeric" : undefined} maxLength={f.n === "zipCode" ? 6 : undefined} className={inputClass(f.n)} required />{fieldError(f.n)}</div>
                   ))}
                 </div>
                 </>)}
@@ -269,12 +307,31 @@ export default function CheckoutPage() {
                     </div>
                   ))}
                 </div>
+
+                {/* Address readback — seeing it written back builds confidence it'll actually arrive right */}
+                <div className="mt-5 sm:mt-6 p-4 bg-luxury-beige/50 text-[13px] sm:text-sm text-luxury-black leading-relaxed">
+                  <p className="font-medium">{formData.firstName} {formData.lastName} · {formData.phone}</p>
+                  {deliveryMethod === "pickup" ? (
+                    <p className="text-luxury-taupe mt-1">Pickup at Lalbazar, near Eves Garden School, Srinagar. Held for 3 days.</p>
+                  ) : (
+                    <p className="text-luxury-taupe mt-1">
+                      {formData.street}{formData.landmark ? `, near ${formData.landmark}` : ""}<br />
+                      {formData.city}, {formData.state} {formData.zipCode}
+                    </p>
+                  )}
+                </div>
+
                 {orderError && <p className="mt-6 sm:mt-8 px-4 py-3 bg-red-50 border border-red-200 text-red-700 text-[13px] sm:text-sm">{orderError}</p>}
                 <div className="flex gap-3 sm:gap-4 mt-6 sm:mt-8">
                   <button onClick={() => setStep(2)} disabled={placingOrder} className="btn-luxury-outline sm:w-auto disabled:opacity-50">Back</button>
                   <button onClick={handlePlaceOrder} disabled={placingOrder} className="btn-luxury sm:w-auto disabled:opacity-50">{placingOrder ? "Placing My Order…" : "Place My Order — Pay at My Door"}</button>
                 </div>
-                <p className="text-[12px] text-luxury-taupe mt-3">No advance payment · Pay cash or UPI when it arrives. Questions? WhatsApp us: {PHONE_DISPLAY}.</p>
+                <p className="text-[12px] text-luxury-taupe mt-3 flex flex-wrap items-center gap-x-1.5">
+                  No advance payment · Pay cash or UPI when it arrives. Questions?
+                  <a href={whatsappUrl("Hi! I have a question about my order.")} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-luxury-black font-medium hover:text-luxury-gold">
+                    <MessageCircle size={13} /> WhatsApp us: {PHONE_DISPLAY}
+                  </a>
+                </p>
               </motion.div>
             )}
           </div>
