@@ -4,8 +4,8 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { Heart, Search, SlidersHorizontal, X } from "lucide-react";
-import { useWishlistStore } from "@/lib/store";
+import { Search, SlidersHorizontal, X } from "lucide-react";
+import { FavouriteHeart } from "@/components/FavouriteHeart";
 
 interface Product {
   _id: string; id: string; name: string; price: number; compareAtPrice?: number;
@@ -31,7 +31,6 @@ function ProductsContent() {
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [showFilters, setShowFilters] = useState(false);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 5000]);
-  const wishlistItems = useWishlistStore((s) => s.items);
 
   useEffect(() => {
     setLoading(true);
@@ -118,13 +117,7 @@ function ProductsContent() {
                       <Link href={`/products/${product.slug}`}>
                         <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-active:scale-[1.03]" loading="lazy" />
                       </Link>
-                      <button
-                        onClick={() => { const ws = useWishlistStore.getState(); ws.isInWishlist(product._id || product.id) ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }}
-                        className="absolute top-2 right-2 sm:top-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 flex items-center justify-center shadow-md active:scale-95 transition-transform z-10"
-                        aria-label="Save to My Favourites"
-                      >
-                        <Heart size={16} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} className={wishlistItems.includes(product._id || product.id) ? "text-luxury-gold" : "text-luxury-black"} />
-                      </button>
+                      <FavouriteHeart productId={product._id || product.id} size={16} className="absolute top-2 right-2 sm:top-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 flex items-center justify-center shadow-md z-10" />
                       {product.stock != null && product.stock > 0 && product.stock <= 5 && (
                         <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-white/95 text-luxury-terracotta text-[10px] sm:text-[11px] font-medium px-2 py-1">Only {product.stock} left</span>
                       )}
