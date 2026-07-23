@@ -21,6 +21,15 @@ interface CrossSellItem {
   _id: string; id: string; name: string; price: number; images: string[]; slug: string;
 }
 
+// Admin-entered descriptions often use "•" to mark feature bullets, but they
+// were being stored/rendered as one flat string — split on it so bullets
+// render as an actual list instead of running together as a paragraph.
+function parseDescription(desc: string): { intro: string; bullets: string[] } {
+  if (!desc.includes("•")) return { intro: desc, bullets: [] };
+  const parts = desc.split("•").map((s) => s.trim()).filter(Boolean);
+  return { intro: parts[0] || "", bullets: parts.slice(1) };
+}
+
 export default function ProductDetail({ slug }: { slug: string }) {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -30,6 +39,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const [crossSell, setCrossSell] = useState<CrossSellItem[]>([]);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [imgZoomed, setImgZoomed] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
   const lastTapRef = useRef(0);
   const addItem = useCartStore((s) => s.addItem);
 
@@ -97,6 +107,8 @@ export default function ProductDetail({ slug }: { slug: string }) {
   const lowStock = !outOfStock && product.stock <= 5;
   const productUrl = typeof window !== "undefined" ? window.location.href : "";
   const waOrderHref = whatsappUrl(`Hi! I want to order: ${product.name}${selectedColor ? ` (${selectedColor})` : ""} (${productUrl})`);
+  const { intro: descIntro, bullets: descBullets } = parseDescription(product.description);
+  const descCanCollapse = descBullets.length > 0 || product.description.length > 100;
 
   const handleAddToCart = () => {
     if (outOfStock) return;
@@ -127,9 +139,11 @@ export default function ProductDetail({ slug }: { slug: string }) {
               <button onClick={() => setSelectedImage(prev => prev === product.images.length - 1 ? 0 : prev + 1)} className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 bg-white/90 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10"><ChevronRight size={16} /></button>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 sm:gap-3">
+            {/* Horizontally-scrollable single row — a 5th+ thumbnail scrolls into
+                view instead of wrapping to a new line and stacking below. */}
+            <div className="flex gap-2 sm:gap-3 overflow-x-auto hide-scrollbar snap-x snap-mandatory pb-1">
               {product.images.map((img, i) => (
-                <button key={i} onClick={() => setSelectedImage(i)} className={`relative aspect-square overflow-hidden border-2 transition-colors ${selectedImage === i ? "border-luxury-gold" : "border-transparent active:border-luxury-sand"}`}>
+                <button key={i} onClick={() => setSelectedImage(i)} className={`relative w-[22%] sm:w-[92px] aspect-square overflow-hidden border-2 shrink-0 snap-start transition-colors ${selectedImage === i ? "border-luxury-gold" : "border-transparent active:border-luxury-sand"}`}>
                   <Image src={img} alt="" fill sizes="120px" className="object-cover" />
                 </button>
               ))}
@@ -152,7 +166,24 @@ export default function ProductDetail({ slug }: { slug: string }) {
                 <span className="inline-flex items-center gap-1.5"><Check size={14} className="text-luxury-sage" strokeWidth={2.5} /> Delivery today/tomorrow in Srinagar</span>
               </div>
 
-              <p className="text-[14px] sm:text-sm text-luxury-taupe leading-relaxed mb-6 sm:mb-8">{product.description}</p>
+              <div className="mb-6 sm:mb-8">
+                <p className={`text-[14px] sm:text-sm text-luxury-taupe leading-relaxed ${!descExpanded ? "line-clamp-2" : ""}`}>{descIntro}</p>
+                {descExpanded && descBullets.length > 0 && (
+                  <ul className="mt-3 space-y-1.5">
+                    {descBullets.map((bullet, i) => (
+                      <li key={i} className="text-[14px] sm:text-sm text-luxury-taupe leading-relaxed flex gap-2">
+                        <span className="text-luxury-gold shrink-0">&bull;</span>
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {descCanCollapse && (
+                  <button onClick={() => setDescExpanded((e) => !e)} className="text-[13px] font-medium text-luxury-black underline underline-offset-2 mt-2">
+                    {descExpanded ? "See less" : "See more"}
+                  </button>
+                )}
+              </div>
 
               {product.colors && product.colors.length > 0 && (
                 <div className="mb-2 sm:mb-2.5">
@@ -254,14 +285,14 @@ export default function ProductDetail({ slug }: { slug: string }) {
       {/* Sticky mobile CTA bar — the primary action must never scroll away on
           mobile, and on mobile it's the ONLY CTA surface (the inline row above
           is desktop-only). Order per spec: [♡] [WhatsApp outline] [Add to My Bag terracotta]. */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-luxury-sand px-4 py-3 flex items-center gap-2 safe-bottom">
-        <div className="shrink-0 mr-1">
-          <p className="text-[15px] font-medium text-luxury-black leading-none">&#8377;{product.price.toLocaleString("en-IN")}</p>
-          <p className="text-[10px] text-luxury-taupe mt-0.5">Pay at your door</p>
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-luxury-sand px-3 py-2.5 flex items-center gap-1.5 safe-bottom">
+        <div className="shrink-0 mr-0.5">
+          <p className="text-[14px] font-medium text-luxury-black leading-none whitespace-nowrap">&#8377;{product.price.toLocaleString("en-IN")}</p>
+          <p className="text-[9px] text-luxury-taupe mt-0.5 whitespace-nowrap">Pay at door</p>
         </div>
         <FavouriteHeart productId={product._id || product.id} size={17} className="w-11 h-11 shrink-0 rounded-full border border-luxury-sand flex items-center justify-center" />
         {outOfStock ? (
-          <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="btn-luxury bg-luxury-wa-green text-white flex-1 flex items-center justify-center gap-2 py-3">
+          <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="btn-luxury bg-luxury-wa-green text-white flex-1 flex items-center justify-center gap-1.5 py-3 px-2 text-[14px] whitespace-nowrap">
             <MessageCircle size={15} /> Message Us
           </a>
         ) : (
@@ -269,7 +300,7 @@ export default function ProductDetail({ slug }: { slug: string }) {
             <a href={waOrderHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppOrderClick(product.name)} className="w-11 h-11 shrink-0 border border-luxury-wa-green text-luxury-wa-green rounded-xl flex items-center justify-center" aria-label="Order on WhatsApp">
               <MessageCircle size={18} />
             </a>
-            <button onClick={handleAddToCart} className="btn-luxury flex-1 flex items-center justify-center gap-2 py-3"><ShoppingBag size={15} /> Add to My Bag</button>
+            <button onClick={handleAddToCart} className="btn-luxury flex-1 flex items-center justify-center py-3 px-2 text-[14px] whitespace-nowrap">Add to My Bag</button>
           </>
         )}
       </div>
