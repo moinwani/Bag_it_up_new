@@ -1,15 +1,16 @@
 "use client";
 
-import { Wallet, Truck, RefreshCw, Store } from "lucide-react";
-import { SHOP_ADDRESS } from "@/lib/contact";
+import { Wallet, Truck, Store, MessageCircle } from "lucide-react";
+import { SHOP_ADDRESS, PHONE_DISPLAY, whatsappUrl } from "@/lib/contact";
+import { trackWhatsAppOrderClick } from "@/lib/analytics";
 
-// Honest trust strip — every claim here is true and something the owner
+// Honest trust strip, directly under the hero (DESIGN.md's exact 4-item
+// composition) — every claim here is true and something the owner
 // personally stands behind at the customer's door.
 const items = [
-  { icon: Wallet, title: "Pay at Your Door", desc: "Cash or UPI when your bag arrives. No advance payment." },
-  { icon: Truck, title: "Same / Next-Day", desc: "Fast doorstep delivery across Srinagar." },
-  { icon: RefreshCw, title: "Easy Exchange", desc: "Not right? We'll sort it out — we're local." },
-  { icon: Store, title: "Visit Our Shop", desc: SHOP_ADDRESS },
+  { icon: Wallet, title: "Pay at Your Door", desc: "Cash or UPI. No advance payment." },
+  { icon: Truck, title: "Same / Next-Day", desc: "Fast doorstep delivery in Srinagar." },
+  { icon: Store, title: "Lalbazar Shop", desc: `Visit us — ${SHOP_ADDRESS}` },
 ];
 
 export function TrustStrip() {
@@ -24,6 +25,17 @@ export function TrustStrip() {
               <p className="text-[11px] sm:text-xs text-luxury-taupe leading-relaxed max-w-[180px]">{item.desc}</p>
             </div>
           ))}
+          <a
+            href={whatsappUrl("Hi! I'd like to know more about your bags.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackWhatsAppOrderClick()}
+            className="flex flex-col items-center text-center gap-2 sm:gap-2.5"
+          >
+            <MessageCircle size={22} className="text-luxury-wa-green" strokeWidth={1.5} />
+            <p className="text-[12px] sm:text-sm font-medium text-luxury-black">WhatsApp Us</p>
+            <p className="text-[11px] sm:text-xs text-luxury-taupe leading-relaxed max-w-[180px]">{PHONE_DISPLAY}</p>
+          </a>
         </div>
       </div>
     </section>

@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Heart, ShoppingBag } from "lucide-react";
-import { useCartStore, useWishlistStore } from "@/lib/store";
+import { Heart } from "lucide-react";
+import { useWishlistStore } from "@/lib/store";
 
 interface Product {
   _id: string; id: string; name: string; price: number; compareAtPrice?: number;
@@ -14,7 +14,6 @@ interface Product {
 
 export function BestsellersSection() {
   const [products, setProducts] = useState<Product[]>([]);
-  const addItem = useCartStore((s) => s.addItem);
   const wishlistItems = useWishlistStore((s) => s.items);
 
   useEffect(() => {
@@ -54,30 +53,27 @@ export function BestsellersSection() {
                 <Link href={`/products/${product.slug}`}>
                   <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-active:scale-[1.03]" loading="lazy" />
                 </Link>
-                <div className="absolute bottom-2 right-2 sm:bottom-4 sm:right-4 flex flex-col gap-1.5 sm:gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0">
-                  <button
-                    onClick={() => { const ws = useWishlistStore.getState(); ws.isInWishlist(product._id || product.id) ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }}
-                    className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"
-                    aria-label="Wishlist"
-                  >
-                    <Heart size={15} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} />
-                  </button>
-                  <button
-                    onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1, stock: product.stock })}
-                    className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"
-                    aria-label="Add to cart"
-                  >
-                    <ShoppingBag size={15} strokeWidth={1.5} />
-                  </button>
-                </div>
+                <button
+                  onClick={() => { const ws = useWishlistStore.getState(); ws.isInWishlist(product._id || product.id) ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }}
+                  className="absolute top-2 right-2 sm:top-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 flex items-center justify-center shadow-md active:scale-95 transition-transform z-10"
+                  aria-label="Save to My Favourites"
+                >
+                  <Heart size={16} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} className={wishlistItems.includes(product._id || product.id) ? "text-luxury-gold" : "text-luxury-black"} />
+                </button>
+                {product.stock != null && product.stock > 0 && product.stock <= 5 && (
+                  <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-white/95 text-luxury-terracotta text-[10px] sm:text-[11px] font-medium px-2 py-1">Only {product.stock} left</span>
+                )}
               </div>
               <Link href={`/products/${product.slug}`}>
                 <p className="text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5">{product.category}</p>
                 <h3 className="font-serif text-[15px] sm:text-lg text-luxury-black mb-1.5 leading-[1.2] group-hover:text-luxury-gold transition-colors">{product.name}</h3>
-                <div className="flex items-center gap-2 sm:gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                   <span className="text-[13px] sm:text-sm font-medium text-luxury-black">&#8377;{product.price.toLocaleString("en-IN")}</span>
                   {product.compareAtPrice && (
-                    <span className="text-[11px] sm:text-sm text-luxury-taupe line-through">&#8377;{product.compareAtPrice.toLocaleString("en-IN")}</span>
+                    <>
+                      <span className="text-[11px] sm:text-sm text-luxury-taupe line-through">&#8377;{product.compareAtPrice.toLocaleString("en-IN")}</span>
+                      <span className="text-[10px] sm:text-[11px] bg-luxury-sage/10 text-luxury-sage px-1.5 py-0.5 font-medium">Save &#8377;{(product.compareAtPrice - product.price).toLocaleString("en-IN")}</span>
+                    </>
                   )}
                 </div>
               </Link>

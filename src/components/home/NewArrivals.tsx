@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Heart, ShoppingBag, ArrowRight } from "lucide-react";
-import { useCartStore, useWishlistStore } from "@/lib/store";
+import { Heart, ArrowRight } from "lucide-react";
+import { useWishlistStore } from "@/lib/store";
 
 interface Product {
   _id: string; id: string; name: string; price: number;
@@ -14,7 +14,6 @@ interface Product {
 
 export function NewArrivals() {
   const [products, setProducts] = useState<Product[]>([]);
-  const addItem = useCartStore((s) => s.addItem);
   const wishlistItems = useWishlistStore((s) => s.items);
 
   useEffect(() => {
@@ -60,22 +59,16 @@ export function NewArrivals() {
                   <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-active:scale-[1.03]" loading="lazy" />
                 </Link>
                 <span className="absolute top-2 left-2 sm:top-4 sm:left-4 bg-luxury-black text-white text-[9px] sm:text-[10px] tracking-[0.15em] uppercase px-2 py-1 sm:px-3 sm:py-1.5 font-medium">New</span>
-                <div className="absolute bottom-2 right-2 sm:bottom-4 sm:right-4 flex flex-col gap-1.5 sm:gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0">
-                  <button
-                    onClick={() => { const ws = useWishlistStore.getState(); ws.isInWishlist(product._id || product.id) ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }}
-                    className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"
-                    aria-label="Wishlist"
-                  >
-                    <Heart size={15} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} />
-                  </button>
-                  <button
-                    onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1, stock: product.stock })}
-                    className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"
-                    aria-label="Add to cart"
-                  >
-                    <ShoppingBag size={15} strokeWidth={1.5} />
-                  </button>
-                </div>
+                <button
+                  onClick={() => { const ws = useWishlistStore.getState(); ws.isInWishlist(product._id || product.id) ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }}
+                  className="absolute top-2 right-2 sm:top-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 flex items-center justify-center shadow-md active:scale-95 transition-transform z-10"
+                  aria-label="Save to My Favourites"
+                >
+                  <Heart size={16} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} className={wishlistItems.includes(product._id || product.id) ? "text-luxury-gold" : "text-luxury-black"} />
+                </button>
+                {product.stock != null && product.stock > 0 && product.stock <= 5 && (
+                  <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-white/95 text-luxury-terracotta text-[10px] sm:text-[11px] font-medium px-2 py-1">Only {product.stock} left</span>
+                )}
               </div>
               <Link href={`/products/${product.slug}`}>
                 <p className="text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5">{product.category}</p>

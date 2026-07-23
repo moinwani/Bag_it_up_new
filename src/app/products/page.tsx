@@ -4,8 +4,8 @@ import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { Heart, ShoppingBag, Search, SlidersHorizontal, X } from "lucide-react";
-import { useCartStore, useWishlistStore } from "@/lib/store";
+import { Heart, Search, SlidersHorizontal, X } from "lucide-react";
+import { useWishlistStore } from "@/lib/store";
 
 interface Product {
   _id: string; id: string; name: string; price: number; compareAtPrice?: number;
@@ -30,8 +30,7 @@ function ProductsContent() {
   const [sortBy, setSortBy] = useState(searchParams.get("sort") || "newest");
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [showFilters, setShowFilters] = useState(false);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 100000]);
-  const addItem = useCartStore((s) => s.addItem);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 5000]);
   const wishlistItems = useWishlistStore((s) => s.items);
 
   useEffect(() => {
@@ -71,7 +70,7 @@ function ProductsContent() {
               </div>
               <h3 className="text-[10px] sm:text-xs tracking-[0.2em] uppercase font-medium text-luxury-black mb-5 sm:mb-6">Price Range</h3>
               <div className="space-y-3">
-                <input type="range" min="0" max="100000" step="5000" value={priceRange[1]} onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])} className="w-full accent-luxury-gold" />
+                <input type="range" min="0" max="5000" step="250" value={priceRange[1]} onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])} className="w-full accent-luxury-gold" />
                 <div className="flex justify-between text-[11px] sm:text-xs text-luxury-taupe">
                   <span>&#8377;0</span><span>&#8377;{priceRange[1].toLocaleString("en-IN")}</span>
                 </div>
@@ -108,7 +107,7 @@ function ProductsContent() {
             </AnimatePresence>
 
             {loading ? (
-              <div className="flex justify-center py-16 sm:py-20"><div className="w-7 h-7 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" /></div>
+              <ProductGridSkeleton />
             ) : filtered.length === 0 ? (
               <div className="text-center py-16 sm:py-20"><p className="text-luxury-taupe text-[15px]">No products found.</p><button onClick={() => { setSelectedCategory("All"); setSearchQuery(""); }} className="mt-3 text-sm text-luxury-gold hover:underline">Clear filters</button></div>
             ) : (
@@ -119,18 +118,28 @@ function ProductsContent() {
                       <Link href={`/products/${product.slug}`}>
                         <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-active:scale-[1.03]" loading="lazy" />
                       </Link>
-                      {product.compareAtPrice && <span className="absolute top-2 left-2 sm:top-4 sm:left-4 bg-red-600 text-white text-[9px] sm:text-[10px] tracking-[0.1em] uppercase px-2 py-1 font-medium">Sale</span>}
-                      <div className="absolute bottom-2 right-2 sm:bottom-4 sm:right-4 flex flex-col gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0">
-                        <button onClick={() => { const ws = useWishlistStore.getState(); ws.isInWishlist(product._id || product.id) ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }} className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"><Heart size={15} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} /></button>
-                        <button onClick={() => addItem({ productId: product._id || product.id, name: product.name, price: product.price, image: product.images[0], quantity: 1, stock: product.stock })} className="w-9 h-9 sm:w-10 sm:h-10 bg-white flex items-center justify-center shadow-lg active:bg-luxury-gold active:text-white transition-all"><ShoppingBag size={15} strokeWidth={1.5} /></button>
-                      </div>
+                      <button
+                        onClick={() => { const ws = useWishlistStore.getState(); ws.isInWishlist(product._id || product.id) ? ws.removeItem(product._id || product.id) : ws.addItem(product._id || product.id); }}
+                        className="absolute top-2 right-2 sm:top-3 sm:right-3 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/95 flex items-center justify-center shadow-md active:scale-95 transition-transform z-10"
+                        aria-label="Save to My Favourites"
+                      >
+                        <Heart size={16} strokeWidth={1.5} fill={wishlistItems.includes(product._id || product.id) ? "#B8934A" : "none"} className={wishlistItems.includes(product._id || product.id) ? "text-luxury-gold" : "text-luxury-black"} />
+                      </button>
+                      {product.stock != null && product.stock > 0 && product.stock <= 5 && (
+                        <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 bg-white/95 text-luxury-terracotta text-[10px] sm:text-[11px] font-medium px-2 py-1">Only {product.stock} left</span>
+                      )}
                     </div>
                     <Link href={`/products/${product.slug}`}>
                       <p className="text-[10px] sm:text-xs tracking-[0.1em] uppercase text-luxury-taupe mb-1.5">{product.category}</p>
                       <h3 className="font-serif text-[15px] sm:text-lg text-luxury-black mb-1.5 leading-[1.2] group-hover:text-luxury-gold transition-colors">{product.name}</h3>
-                      <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                         <span className="text-[13px] sm:text-sm font-medium">&#8377;{product.price.toLocaleString("en-IN")}</span>
-                        {product.compareAtPrice && <span className="text-[11px] sm:text-sm text-luxury-taupe line-through">&#8377;{product.compareAtPrice.toLocaleString("en-IN")}</span>}
+                        {product.compareAtPrice && (
+                          <>
+                            <span className="text-[11px] sm:text-sm text-luxury-taupe line-through">&#8377;{product.compareAtPrice.toLocaleString("en-IN")}</span>
+                            <span className="text-[10px] sm:text-[11px] bg-luxury-sage/10 text-luxury-sage px-1.5 py-0.5 font-medium">Save &#8377;{(product.compareAtPrice - product.price).toLocaleString("en-IN")}</span>
+                          </>
+                        )}
                       </div>
                     </Link>
                   </motion.div>
@@ -144,9 +153,32 @@ function ProductsContent() {
   );
 }
 
+// Skeleton, never a spinner — a shaped placeholder reads as "content is
+// coming" instead of "something is broken," and holds layout steady.
+function ProductGridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5 xl:gap-8">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="animate-pulse">
+          <div className="aspect-[3/4] mb-3 sm:mb-5 bg-luxury-sand/50" />
+          <div className="h-2.5 w-16 bg-luxury-sand/50 mb-2" />
+          <div className="h-4 w-3/4 bg-luxury-sand/50 mb-2" />
+          <div className="h-3.5 w-12 bg-luxury-sand/50" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function ProductsPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><div className="w-7 h-7 border-2 border-luxury-gold border-t-transparent rounded-full animate-spin" /></div>}>
+    <Suspense fallback={
+      <div className="min-h-screen bg-luxury-cream">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 pt-8 sm:pt-12 pb-16 sm:pb-24">
+          <ProductGridSkeleton />
+        </div>
+      </div>
+    }>
       <ProductsContent />
     </Suspense>
   );

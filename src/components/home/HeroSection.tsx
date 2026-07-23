@@ -9,10 +9,12 @@ interface Banner {
   id: string; title: string; subtitle: string; image: string; link: string; position: string; is_active: boolean;
 }
 
+// Copy per DESIGN.md's 3-second test: WHAT (women's bags, real prices),
+// WHY SAFE (local + pay at door), WHAT NEXT (one CTA).
 const defaultHero = {
-  title: "Srinagar's Own",
-  titleGold: "Bag Store",
-  subtitle: "Quality bags and purses, honest prices, delivered to your door in Srinagar. Pay only when your bag is in your hands — cash or UPI.",
+  title: "Beautiful Bags. Honest Prices.",
+  titleGold: "At Your Door.",
+  subtitle: "Srinagar's own bag store · ₹500–₹4,000 · Pay when it arrives.",
   image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=1920&q=80",
   link: "/products",
   link2: "/products?sort=newest",
@@ -58,8 +60,10 @@ export function HeroSection() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.05, ease: [0.25, 0.46, 0.45, 0.94] }}
         >
+          {/* Location kicker reinforces "we're local" — only for the default
+              hero; a custom admin banner carries its own message instead. */}
           <span className="text-luxury-gold text-[11px] sm:text-xs tracking-[0.3em] uppercase font-medium mb-4 sm:mb-6 block">
-            {banner?.subtitle ? defaultHero.label : ""}
+            {!banner ? defaultHero.label : ""}
           </span>
         </motion.div>
 
@@ -88,7 +92,7 @@ export function HeroSection() {
           className="flex flex-col sm:flex-row gap-3 sm:gap-4"
         >
           <Link href={link} className="btn-luxury sm:w-auto inline-flex items-center justify-center gap-2">
-            Explore Collection <ArrowRight size={16} />
+            Show Me the Collection <ArrowRight size={16} />
           </Link>
           <Link
             href={link2}
